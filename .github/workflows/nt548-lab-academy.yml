@@ -1,0 +1,71 @@
+name: NT548 Lab AWS Academy
+run-name: NT548 Academy / ${{ inputs.operation }}
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Check access, test the network, or test and deploy a second stack
+        required: true
+        type: choice
+        options: [preflight, cloudformation-test, cloudformation-pipeline]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nt548-terraform-lab-network
+  cancel-in-progress: false
+
+jobs:
+  academy:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_NT548_LAB_AWS == 'true'
+    runs-on: [self-hosted, linux, nt548-lab02-aws]
+    timeout-minutes: 55
+    env:
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_PAGER: ''
+      AWS_MAX_ATTEMPTS: '3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Academy permissions and capacity
+        if: inputs.operation == 'preflight'
+        shell: bash
+        run: |
+          source labs/02/scripts/academy-tools.sh
+          bash labs/02/scripts/academy-check.sh
+      - name: Source and build / fetch CodeCommit revision and run cfn-lint
+        if: inputs.operation != 'preflight'
+        shell: bash
+        run: |
+          source labs/02/scripts/academy-tools.sh
+          bash labs/02/scripts/academy-source.sh
+      - name: Test and deploy / Taskcat, CloudFormation, smoke tests and cleanup
+        env:
+          LAB_CFN_MODE: ${{ inputs.operation }}
+        if: inputs.operation != 'preflight'
+        shell: bash
+        run: |
+          source labs/02/scripts/academy-tools.sh
+          bash labs/02/scripts/academy-operator.sh labs/02/scripts/academy-cloudformation.sh
+      - name: Summarize the run
+        if: always() && inputs.operation != 'preflight'
+        shell: bash
+        run: |
+          evidence="$RUNNER_TEMP/nt548-cfn-evidence.txt"
+          if [[ -s "$evidence" ]]; then
+            {
+              echo '### NT548 Lab 2 / GitHub Actions on AWS Academy'
+              echo 'CodeCommit source, cfn-lint, Taskcat and CloudFormation'
+              echo
+              sed 's/^/    /' "$evidence"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.operation != 'preflight'
+        with:
+          name: nt548-cloudformation-evidence
+          path: ${{ runner.temp }}/nt548-cfn-evidence.txt
+          if-no-files-found: ignore

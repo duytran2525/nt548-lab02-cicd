@@ -1,0 +1,86 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NT548 public and private VPC lab using three nested stacks
+Metadata:
+  cfn-lint:
+    config:
+      ignore_checks:
+        - W3002 # Both deployment paths run aws cloudformation package before creating the stack.
+Parameters:
+  OperatorCidr:
+    Type: String
+    AllowedPattern: '^([0-9]{1,3}\.){3}[0-9]{1,3}/32$'
+    Description: Single IPv4 address allowed to use SSH on the public instance
+  OperatorPublicKey:
+    Type: String
+    AllowedPattern: '^ssh-(ed25519|rsa) [A-Za-z0-9+/]+=*( .*)?$'
+  AmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small]
+  InstanceProfile:
+    Type: String
+    Default: LabInstanceProfile
+  LambdaRoleName:
+    Type: String
+    Default: LabRole
+    Description: Existing Lambda execution role with EC2 security group read and revoke access
+Resources:
+  Network:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: modules/network.yml
+      Parameters:
+        Name: !Ref AWS::StackName
+        AvailabilityZone: !Select [0, !GetAZs '']
+  Security:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: modules/security.yml
+      Parameters:
+        Name: !Ref AWS::StackName
+        VpcId: !GetAtt Network.Outputs.VpcId
+        DefaultGroupId: !GetAtt Network.Outputs.DefaultGroupId
+        OperatorCidr: !Ref OperatorCidr
+        LambdaRoleArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${LambdaRoleName}'
+  Compute:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: modules/compute.yml
+      Parameters:
+        Name: !Ref AWS::StackName
+        AmiId: !Ref AmiId
+        InstanceType: !Ref InstanceType
+        OperatorPublicKey: !Ref OperatorPublicKey
+        InstanceProfile: !Ref InstanceProfile
+        PublicSubnetId: !GetAtt Network.Outputs.PublicSubnetId
+        PrivateSubnetId: !GetAtt Network.Outputs.PrivateSubnetId
+        PublicSecurityGroupId: !GetAtt Security.Outputs.PublicSecurityGroupId
+        PrivateSecurityGroupId: !GetAtt Security.Outputs.PrivateSecurityGroupId
+Outputs:
+  VpcId:
+    Value: !GetAtt Network.Outputs.VpcId
+  PublicSubnetId:
+    Value: !GetAtt Network.Outputs.PublicSubnetId
+  PrivateSubnetId:
+    Value: !GetAtt Network.Outputs.PrivateSubnetId
+  PublicRouteTableId:
+    Value: !GetAtt Network.Outputs.PublicRouteTableId
+  PrivateRouteTableId:
+    Value: !GetAtt Network.Outputs.PrivateRouteTableId
+  InternetGatewayId:
+    Value: !GetAtt Network.Outputs.InternetGatewayId
+  NatGatewayId:
+    Value: !GetAtt Network.Outputs.NatGatewayId
+  DefaultSecurityGroupId:
+    Value: !GetAtt Network.Outputs.DefaultGroupId
+  PublicSecurityGroupId:
+    Value: !GetAtt Security.Outputs.PublicSecurityGroupId
+  PrivateSecurityGroupId:
+    Value: !GetAtt Security.Outputs.PrivateSecurityGroupId
+  PublicInstanceId:
+    Value: !GetAtt Compute.Outputs.PublicInstanceId
+  PrivateInstanceId:
+    Value: !GetAtt Compute.Outputs.PrivateInstanceId

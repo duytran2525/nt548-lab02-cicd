@@ -1,0 +1,157 @@
+name: Lab 02 pinned application checks
+on:
+  workflow_call:
+    secrets:
+      NT548_APP_READ_TOKEN:
+        required: true
+    inputs:
+      export_images:
+        description: Export verified images for the Academy deployment job
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: duytran2525/nt548-8d-copilot
+          ref: 345d2cd8fbd83eb2c205e8ff9924413795591201
+          token: ${{ secrets.NT548_APP_READ_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Test backend in the Linux build environment
+        run: docker build --target verify -f ops/docker/backend.Dockerfile .
+      - name: Build and start the Compose demo
+        run: |
+          node ops/scripts/setup-demo.mjs
+          docker compose --env-file .env.nt548.local -f compose.nt548.yml build backend frontend model
+          docker compose --env-file .env.nt548.local -f compose.nt548.yml up --no-build -d --wait --wait-timeout 240
+      - name: Verify report read and model prediction
+        shell: bash
+        run: |
+          report_id=$(node ops/scripts/create-demo-report.mjs)
+          EIGHTD_SMOKE_REPORT_ID="$report_id" node ops/scripts/smoke.mjs | tee smoke.json
+          docker compose --env-file .env.nt548.local -f compose.nt548.yml restart backend
+          report_id=$(node -p "require('./smoke.json').reportId")
+          for attempt in $(seq 1 30); do
+            if EIGHTD_SMOKE_REPORT_ID="$report_id" node ops/scripts/smoke.mjs; then exit 0; fi
+            sleep 4
+          done
+          exit 1
+      - name: Scan the three runtime images
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          for service in backend frontend model; do
+            docker save "eightd-$service:demo" -o "$RUNNER_TEMP/image.tar"
+            docker run --rm \
+              -v "$RUNNER_TEMP/image.tar:/scan/image.tar:ro" \
+              -v "$PWD/evidence:/evidence" \
+              -v eightd-trivy:/root/.cache/trivy \
+              aquasec/trivy:0.66.0 image --input /scan/image.tar --scanners vuln \
+              --ignore-unfixed --severity CRITICAL --exit-code 1 \
+              --format json --output "/evidence/trivy-$service.json"
+          done
+      - name: Archive the verified images for K3s
+        if: inputs.export_images
+        shell: bash
+        run: |
+          set -euo pipefail
+          export_dir="$RUNNER_TEMP/nt548-images"
+          mkdir -p "$export_dir"
+          for service in frontend backend model; do
+            source="eightd-$service:demo"
+            image_id=$(docker image inspect --format '{{.Id}}' "$source")
+            suffix=${image_id:7:12}
+            image="eightd-$service:verified-$suffix"
+            docker tag "$source" "$image"
+            docker save "$image" | gzip -1 > "$export_dir/$service.tar.gz"
+            printf '%s\n' "$image" >> "$export_dir/images.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: inputs.export_images
+        with:
+          name: nt548-verified-images
+          path: ${{ runner.temp }}/nt548-images/
+          compression-level: 0
+          retention-days: 1
+      - name: Collect app logs
+        if: failure()
+        run: docker compose --env-file .env.nt548.local -f compose.nt548.yml logs --tail 120
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nt548-app-evidence
+          path: |
+            smoke.json
+            evidence/trivy-*.json
+
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: duytran2525/nt548-8d-copilot
+          ref: 345d2cd8fbd83eb2c205e8ff9924413795591201
+          token: ${{ secrets.NT548_APP_READ_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.12.2'
+      - name: Validate Terraform without credentials
+        run: |
+          terraform -chdir=ops/terraform fmt -check
+          terraform -chdir=ops/terraform init -backend=false
+          terraform -chdir=ops/terraform validate
+      - name: Test the IaC security gate
+        run: |
+          docker run --rm --entrypoint python \
+            -v "$PWD/ops/terraform:/infra:ro" -v "$PWD/ops/scripts:/checks:ro" \
+            bridgecrew/checkov:3.2.495 /checks/check-iac.py --infra /infra
+      - name: Validate Ansible and render the Kubernetes resources
+        run: |
+          python -m pip install 'ansible-core==2.18.13'
+          ansible-playbook --syntax-check -i localhost, ops/ansible/k3s.yml
+          kubectl kustomize ops/k8s > /tmp/eightd-resources.yaml
+
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: duytran2525/nt548-8d-copilot
+          ref: 345d2cd8fbd83eb2c205e8ff9924413795591201
+          token: ${{ secrets.NT548_APP_READ_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test the model release threshold
+        run: |
+          python -m pip install -r ops/ml/requirements.txt
+          python ops/ml/train.py --output evidence/accepted
+          set +e
+          python ops/ml/train.py --majority-baseline --output evidence/rejected
+          status=$?
+          set -e
+          test "$status" = 2
+          test ! -e evidence/rejected/model.joblib
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nt548-model-metrics
+          path: evidence/*/metrics.json

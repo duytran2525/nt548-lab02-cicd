@@ -1,0 +1,26 @@
+version: 0.2
+phases:
+  install:
+    runtime-versions:
+      python: '3.12'
+    commands:
+      - python -m pip install 'cfn-lint>=1.30,<2' 'taskcat==0.9.58' 'setuptools<81'
+  pre_build:
+    commands:
+      - cfn-lint -t labs/01/cloudformation/template.yml labs/01/cloudformation/modules/*.yml
+  build:
+    commands:
+      - |
+        set -eu
+        mkdir -p build
+        aws cloudformation package --template-file labs/01/cloudformation/template.yml \
+          --s3-bucket "$LAB_ARTIFACT_BUCKET" --s3-prefix nt548/nested --output-template-file build/packaged.yml
+        python labs/02/codepipeline/taskcat-config.py build
+        cd build
+        taskcat test run
+artifacts:
+  base-directory: build
+  files:
+    - packaged.yml
+    - parameters.json
+    - taskcat_outputs/**/*

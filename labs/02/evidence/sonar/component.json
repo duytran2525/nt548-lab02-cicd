@@ -1,0 +1,1 @@
+{"component":{"key":"nt548-8d-lab","name":"NT548 8D Copilot","qualifier":"TRK","measures":[{"metric":"bugs","value":"13","bestValue":false},{"metric":"code_smells","value":"10","bestValue":false},{"metric":"ncloc","value":"17317"},{"metric":"vulnerabilities","value":"1","bestValue":false}]}}

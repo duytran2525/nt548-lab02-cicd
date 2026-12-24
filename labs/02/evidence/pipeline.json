@@ -1,0 +1,117 @@
+{
+  "conclusion": "success",
+  "createdAt": "2026-12-14T09:40:06Z",
+  "headBranch": "nt548/8d-devops",
+  "headSha": "3149c6ae8577206725e33eea945139e047b4dc03",
+  "updatedAt": "2026-12-14T10:01:43Z",
+  "url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256605586",
+  "jobUrl": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256605586/job/151539783358",
+  "checks": [
+    "GitHub 3149c6ae8577206725e33eea945139e047b4dc03",
+    "CodeCommit nt548/8d-devops e848b7e0f451b8c701512df66c64fb1a85dd3a23",
+    "PASS six files retrieved and matched byte for byte",
+    "PASS cfn-lint root template and three nested stacks",
+    "PASS removed temporary CodeCommit repository",
+    "Build SHA256 66a46986d8d625bec3f276913ec4e384168bb43de83909e4b5341a579dc5859f",
+    "Taskcat stack nt548-cfn-727bd23cad17ad07 in us-east-1",
+    "PASS Taskcat CREATE_COMPLETE",
+    "PASS deleted CloudFormation root and child stacks nt548-cfn-727bd23cad17ad07",
+    "Deploy SHA256 66a46986d8d625bec3f276913ec4e384168bb43de83909e4b5341a579dc5859f",
+    "Deploy stack nt548-cfn-deploy-727bd23cad17ad07 in us-east-1",
+    "PASS independent CloudFormation deployment CREATE_COMPLETE",
+    "PASS VPC and public/private subnets",
+    "PASS attached internet gateway and public NAT with an Elastic IP",
+    "PASS public route through IGW and private route through NAT",
+    "PASS default group locked down and SSH sources restricted",
+    "PASS EC2 placement, public/private IPv4 and IMDSv2",
+    "PASS public instance reached the private SSH service",
+    "PASS public HTTPS egress observed through its own IPv4",
+    "PASS private HTTPS egress observed through NAT",
+    "PASS authenticated SSH login to public from operator",
+    "PASS authenticated SSH login to private through public",
+    "PASS deleted CloudFormation root and child stacks nt548-cfn-deploy-727bd23cad17ad07",
+    "PASS removed temporary S3 bucket",
+    "PASS removed temporary SSH client and its security group"
+  ],
+  "events": [
+    {
+      "at": "2026-12-14T16:40:19+07:00",
+      "event": "GitHub 3149c6ae8577206725e33eea945139e047b4dc03"
+    },
+    {
+      "at": "2026-12-14T16:40:57+07:00",
+      "event": "CodeCommit nt548/8d-devops e848b7e0f451b8c701512df66c64fb1a85dd3a23"
+    },
+    {
+      "at": "2026-12-14T16:41:07+07:00",
+      "event": "PASS cfn-lint root template and three nested stacks"
+    },
+    {
+      "at": "2026-12-14T16:42:29+07:00",
+      "event": "Build SHA256 66a46986d8d625bec3f276913ec4e384168bb43de83909e4b5341a579dc5859f"
+    },
+    {
+      "at": "2026-12-14T16:42:29+07:00",
+      "event": "Taskcat stack nt548-cfn-727bd23cad17ad07 in us-east-1"
+    },
+    {
+      "at": "2026-12-14T16:47:45+07:00",
+      "event": "PASS Taskcat CREATE_COMPLETE"
+    },
+    {
+      "at": "2026-12-14T16:49:50+07:00",
+      "event": "PASS deleted CloudFormation root and child stacks nt548-cfn-727bd23cad17ad07"
+    },
+    {
+      "at": "2026-12-14T16:49:51+07:00",
+      "event": "Deploy SHA256 66a46986d8d625bec3f276913ec4e384168bb43de83909e4b5341a579dc5859f"
+    },
+    {
+      "at": "2026-12-14T16:49:51+07:00",
+      "event": "Deploy stack nt548-cfn-deploy-727bd23cad17ad07 in us-east-1"
+    },
+    {
+      "at": "2026-12-14T16:53:55+07:00",
+      "event": "PASS independent CloudFormation deployment CREATE_COMPLETE"
+    },
+    {
+      "at": "2026-12-14T16:57:29+07:00",
+      "event": "PASS authenticated SSH login to private through public"
+    },
+    {
+      "at": "2026-12-14T17:00:33+07:00",
+      "event": "PASS deleted CloudFormation root and child stacks nt548-cfn-deploy-727bd23cad17ad07"
+    },
+    {
+      "at": "2026-12-14T17:00:35+07:00",
+      "event": "PASS removed temporary S3 bucket"
+    },
+    {
+      "at": "2026-12-14T17:01:38+07:00",
+      "event": "PASS removed temporary SSH client and its security group"
+    }
+  ],
+  "audit": {
+    "conclusion": "success",
+    "createdAt": "2026-12-14T09:41:26Z",
+    "headBranch": "nt548/8d-devops",
+    "headSha": "2ff80a0c46022e92a52696d762abad9d4c46c19e",
+    "updatedAt": "2026-12-14T10:02:29Z",
+    "url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256854488",
+    "checks": [
+      "PASS LabRole EC2 identity in us-east-1",
+      "UNAVAILABLE codebuild list-projects AccessDeniedException",
+      "OK codepipeline list-pipelines",
+      "No CodeBuild or CodePipeline service trusts found",
+      "EIPs allocated 0",
+      "VPCs allocated 2",
+      "Running or pending EC2 1",
+      "Active or deleting NAT gateways 0",
+      "Active test stacks 0",
+      "Temporary template buckets 0",
+      "Temporary source repositories 0",
+      "Remaining lab instances 0",
+      "Remaining lab VPCs 0"
+    ]
+  }
+}

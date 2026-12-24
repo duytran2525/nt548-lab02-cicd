@@ -1,0 +1,31 @@
+{
+  "conclusion": "success",
+  "createdAt": "2026-12-14T08:08:49Z",
+  "headBranch": "nt548/8d-devops",
+  "headSha": "0b53563d53a975e381067f8b16348803b920a1cd",
+  "updatedAt": "2026-12-14T08:32:24Z",
+  "url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49241362669",
+  "checks": [
+    "PASS LabRole EC2 identity in us-east-1",
+    "Taskcat 0.9.58 cfn-lint 1.63.0",
+    "CodeCommit nt548/8d-devops 263bb021e6a89ad1001f8567c5b38014a7ee827d",
+    "PASS six files retrieved and matched byte for byte",
+    "PASS cfn-lint root template and three nested stacks",
+    "PASS removed temporary CodeCommit repository",
+    "PASS external test client ready, private key remains on the disposable client",
+    "PASS Taskcat CREATE_COMPLETE",
+    "PASS VPC and public/private subnets",
+    "PASS attached internet gateway and public NAT with an Elastic IP",
+    "PASS public route through IGW and private route through NAT",
+    "PASS default group locked down and SSH sources restricted",
+    "PASS EC2 placement, public/private IPv4 and IMDSv2",
+    "PASS public instance reached the private SSH service",
+    "PASS public HTTPS egress observed through its own IPv4",
+    "PASS private HTTPS egress observed through NAT",
+    "PASS authenticated SSH login to public from operator",
+    "PASS authenticated SSH login to private through public",
+    "PASS deleted CloudFormation root and child stacks",
+    "PASS removed temporary S3 bucket",
+    "PASS removed temporary SSH client and its security group"
+  ]
+}

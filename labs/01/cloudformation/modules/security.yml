@@ -1,0 +1,114 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: SSH isolation, HTTPS egress and restrictive VPC default group
+Parameters:
+  Name:
+    Type: String
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  DefaultGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+  OperatorCidr:
+    Type: String
+    AllowedPattern: '^([0-9]{1,3}\.){3}[0-9]{1,3}/32$'
+  LambdaRoleArn:
+    Type: String
+    Description: Existing Lambda execution role
+Resources:
+  PublicGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: SSH from the operator and HTTPS egress
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Ref OperatorCidr
+          Description: Single operator IPv4 address
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS for Systems Manager and updates
+      Tags:
+        - {Key: Name, Value: !Sub '${Name}-public'}
+  PrivateGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Private instance reached by the public group
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          SourceSecurityGroupId: !Ref PublicGroup
+          Description: SSH from the public instance group
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS for Systems Manager and updates
+      Tags:
+        - {Key: Name, Value: !Sub '${Name}-private'}
+  PublicToPrivateSsh:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !Ref PublicGroup
+      DestinationSecurityGroupId: !Ref PrivateGroup
+      IpProtocol: tcp
+      FromPort: 22
+      ToPort: 22
+      Description: Allow the public instance to SSH to the private instance
+  PolicyLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/nt548/labs/${AWS::StackName}'
+      RetentionInDays: 1
+  RestrictDefaultGroup:
+    Type: AWS::Lambda::Function
+    Properties:
+      Runtime: python3.12
+      Handler: index.handler
+      LoggingConfig:
+        LogGroup: !Ref PolicyLogGroup
+      Role: !Ref LambdaRoleArn
+      Timeout: 30
+      Code:
+        ZipFile: |
+          import boto3
+          import cfnresponse
+          from botocore.exceptions import ClientError
+
+          def handler(event, context):
+              group = event["ResourceProperties"]["GroupId"]
+              try:
+                  if event["RequestType"] != "Delete":
+                      ec2 = boto3.client("ec2")
+                      pages = ec2.get_paginator("describe_security_group_rules").paginate(
+                          Filters=[{"Name": "group-id", "Values": [group]}],
+                      )
+                      for page in pages:
+                          for rule in page["SecurityGroupRules"]:
+                              revoke = ec2.revoke_security_group_egress if rule["IsEgress"] else ec2.revoke_security_group_ingress
+                              try:
+                                  revoke(GroupId=group, SecurityGroupRuleIds=[rule["SecurityGroupRuleId"]])
+                              except ClientError as error:
+                                  if error.response["Error"]["Code"] not in ("InvalidSecurityGroupRuleId.NotFound", "InvalidPermission.NotFound"):
+                                      raise
+                  cfnresponse.send(event, context, cfnresponse.SUCCESS, {}, group)
+              except Exception as error:
+                  print(f"{type(error).__name__}: {error}")
+                  cfnresponse.send(event, context, cfnresponse.FAILED, {}, group)
+  DefaultGroupPolicy:
+    Type: Custom::RestrictDefaultSecurityGroup
+    Properties:
+      ServiceToken: !GetAtt RestrictDefaultGroup.Arn
+      GroupId: !Ref DefaultGroupId
+      ServiceTimeout: 90
+Outputs:
+  PublicSecurityGroupId:
+    Value: !Ref PublicGroup
+  PrivateSecurityGroupId:
+    Value: !Ref PrivateGroup

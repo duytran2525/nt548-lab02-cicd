@@ -1,0 +1,286 @@
+[
+  {
+    "id": 49240801353,
+    "head_sha": "d5b964f4d10240003a280c6270a196505bc84e19",
+    "head_branch": "nt548/8d-devops",
+    "run_number": 4,
+    "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49240801353",
+    "event": "workflow_dispatch",
+    "created_at": "2026-12-14T08:05:06Z",
+    "updated_at": "2026-12-14T08:20:48Z",
+    "conclusion": "success",
+    "name": "NT548 Lab 2 Terraform on AWS",
+    "jobs": [
+      {
+        "id": 151488066425,
+        "name": "checks",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49240801353/job/151488066425",
+        "good_steps": [
+          "Check Terraform access policies"
+        ]
+      },
+      {
+        "id": 151488248768,
+        "name": "terraform",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49240801353/job/151488248768",
+        "good_steps": [
+          "Apply or remove the dedicated lab VPC"
+        ]
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16729458611,
+        "name": "nt548-lab-terraform-evidence",
+        "expired": false,
+        "size_in_bytes": 516,
+        "expires_at": "2027-03-14T08:05:08Z"
+      }
+    ]
+  },
+  {
+    "id": 49241362669,
+    "head_sha": "0b53563d53a975e381067f8b16348803b920a1cd",
+    "head_branch": "nt548/8d-devops",
+    "run_number": 6,
+    "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49241362669",
+    "event": "workflow_dispatch",
+    "created_at": "2026-12-14T08:08:49Z",
+    "updated_at": "2026-12-14T08:32:24Z",
+    "conclusion": "success",
+    "name": "NT548 Lab AWS Academy",
+    "jobs": [
+      {
+        "id": 151494670845,
+        "name": "academy",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49241362669/job/151494670845",
+        "good_steps": [
+          "Retrieve CodeCommit templates and run cfn-lint"
+        ]
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16729789862,
+        "name": "nt548-cloudformation-evidence",
+        "expired": false,
+        "size_in_bytes": 629,
+        "expires_at": "2027-03-14T08:08:50Z"
+      }
+    ]
+  },
+  {
+    "id": 49243316978,
+    "head_sha": "0b53563d53a975e381067f8b16348803b920a1cd",
+    "head_branch": "nt548/8d-devops",
+    "run_number": 7,
+    "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49243316978",
+    "event": "workflow_dispatch",
+    "created_at": "2026-12-14T08:21:14Z",
+    "updated_at": "2026-12-14T08:33:10Z",
+    "conclusion": "success",
+    "name": "NT548 Lab AWS Academy",
+    "jobs": [
+      {
+        "id": 151500869748,
+        "name": "academy",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49243316978/job/151500869748",
+        "good_steps": [
+          "Verify Academy permissions and capacity"
+        ]
+      }
+    ],
+    "artifacts": []
+  },
+  {
+    "id": 49256327036,
+    "head_sha": "ac524314229b4787290d2ceb45d3415cfb0db373",
+    "head_branch": "nt548/8d-devops",
+    "run_number": 8,
+    "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256327036",
+    "event": "workflow_dispatch",
+    "created_at": "2026-12-14T09:38:31Z",
+    "updated_at": "2026-12-14T09:39:42Z",
+    "conclusion": "success",
+    "name": "NT548 Lab AWS Academy",
+    "jobs": [
+      {
+        "id": 151538825465,
+        "name": "academy",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256327036/job/151538825465",
+        "good_steps": [
+          "Verify Academy permissions and capacity"
+        ]
+      }
+    ],
+    "artifacts": []
+  },
+  {
+    "id": 49256605586,
+    "head_sha": "3149c6ae8577206725e33eea945139e047b4dc03",
+    "head_branch": "nt548/8d-devops",
+    "run_number": 9,
+    "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256605586",
+    "event": "workflow_dispatch",
+    "created_at": "2026-12-14T09:40:06Z",
+    "updated_at": "2026-12-14T10:01:43Z",
+    "conclusion": "success",
+    "name": "NT548 Academy / cloudformation-pipeline",
+    "jobs": [
+      {
+        "id": 151539783358,
+        "name": "academy",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256605586/job/151539783358",
+        "good_steps": [
+          "Source and build / fetch CodeCommit revision and run cfn-lint",
+          "Test and deploy / Taskcat, CloudFormation, smoke tests and cleanup",
+          "Summarize the run"
+        ]
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 16737808181,
+        "name": "nt548-cloudformation-evidence",
+        "expired": false,
+        "size_in_bytes": 787,
+        "expires_at": "2027-03-14T09:40:07Z"
+      }
+    ]
+  },
+  {
+    "id": 49256854488,
+    "head_sha": "2ff80a0c46022e92a52696d762abad9d4c46c19e",
+    "head_branch": "nt548/8d-devops",
+    "run_number": 10,
+    "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256854488",
+    "event": "workflow_dispatch",
+    "created_at": "2026-12-14T09:41:26Z",
+    "updated_at": "2026-12-14T10:02:29Z",
+    "conclusion": "success",
+    "name": "NT548 Academy / preflight",
+    "jobs": [
+      {
+        "id": 151552922853,
+        "name": "academy",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256854488/job/151552922853",
+        "good_steps": [
+          "Verify Academy permissions and capacity"
+        ]
+      }
+    ],
+    "artifacts": []
+  },
+  {
+    "id": 46592394999,
+    "head_sha": "345d2cd8fbd83eb2c205e8ff9924413795591201",
+    "head_branch": "nt548/8d-devops",
+    "run_number": 6,
+    "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999",
+    "event": "workflow_dispatch",
+    "created_at": "2026-12-01T06:41:24Z",
+    "updated_at": "2026-12-01T06:48:43Z",
+    "conclusion": "success",
+    "name": "NT548 lab validation",
+    "jobs": [
+      {
+        "id": 142453178233,
+        "name": "infrastructure",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/job/142453178233",
+        "good_steps": [
+          "Validate and test the Terraform modules",
+          "Validate CloudFormation network and pipeline templates",
+          "Check Terraform access policies"
+        ]
+      },
+      {
+        "id": 142453178645,
+        "name": "app / model",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/job/142453178645",
+        "good_steps": [
+          "Test the model release threshold"
+        ]
+      },
+      {
+        "id": 142453178713,
+        "name": "sonar",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/job/142453178713",
+        "good_steps": [
+          "Start an isolated SonarQube instance and issue a scan token",
+          "Analyze the 8D Copilot services",
+          "Save SonarQube results",
+          "Stop SonarQube"
+        ]
+      },
+      {
+        "id": 142453178762,
+        "name": "app / app",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/job/142453178762",
+        "good_steps": [
+          "Test backend in the Linux build environment",
+          "Build and start the Compose demo",
+          "Verify report read and model prediction",
+          "Scan the three runtime images",
+          "Archive the verified images for K3s"
+        ]
+      },
+      {
+        "id": 142453178895,
+        "name": "app / infrastructure",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/job/142453178895",
+        "good_steps": [
+          "Validate Terraform without credentials",
+          "Test the IaC security gate",
+          "Validate Ansible and render the Kubernetes resources"
+        ]
+      },
+      {
+        "id": 142454709543,
+        "name": "deploy",
+        "conclusion": "success",
+        "html_url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/job/142454709543",
+        "good_steps": [
+          "Install the Kubernetes clients",
+          "Deploy verified microservices to K3s",
+          "Record Kubernetes state",
+          "Stop the isolated cluster"
+        ]
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 15460890297,
+        "name": "nt548-app-evidence",
+        "expired": false,
+        "size_in_bytes": 10401,
+        "expires_at": "2027-03-01T06:41:25Z"
+      },
+      {
+        "id": 15460755237,
+        "name": "nt548-lab-sonarqube",
+        "expired": false,
+        "size_in_bytes": 520,
+        "expires_at": "2027-03-01T06:41:25Z"
+      },
+      {
+        "id": 15460480363,
+        "name": "nt548-model-metrics",
+        "expired": false,
+        "size_in_bytes": 859,
+        "expires_at": "2027-03-01T06:41:25Z"
+      }
+    ]
+  }
+]

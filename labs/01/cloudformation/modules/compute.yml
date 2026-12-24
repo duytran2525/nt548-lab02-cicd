@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Public and private EC2 instances from the same launch template
+Parameters:
+  Name:
+    Type: String
+  AmiId:
+    Type: AWS::EC2::Image::Id
+  InstanceType:
+    Type: String
+    AllowedValues: [t3.micro, t3.small]
+  OperatorPublicKey:
+    Type: String
+  InstanceProfile:
+    Type: String
+  PublicSubnetId:
+    Type: AWS::EC2::Subnet::Id
+  PrivateSubnetId:
+    Type: AWS::EC2::Subnet::Id
+  PublicSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+  PrivateSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+Resources:
+  OperatorKey:
+    Type: AWS::EC2::KeyPair
+    Properties:
+      KeyName: !Ref Name
+      PublicKeyMaterial: !Ref OperatorPublicKey
+  Ec2Settings:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        ImageId: !Ref AmiId
+        InstanceType: !Ref InstanceType
+        KeyName: !Ref OperatorKey
+        IamInstanceProfile:
+          Name: !Ref InstanceProfile
+        MetadataOptions:
+          HttpTokens: required
+          HttpPutResponseHopLimit: 1
+        CreditSpecification:
+          CpuCredits: standard
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs:
+              VolumeType: gp3
+              VolumeSize: 8
+              Encrypted: true
+              DeleteOnTermination: true
+  InstancePublic:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref Ec2Settings
+        Version: !GetAtt Ec2Settings.LatestVersionNumber
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnetId
+          GroupSet: [!Ref PublicSecurityGroupId]
+      Tags:
+        - {Key: Name, Value: !Sub '${Name}-public'}
+        - {Key: Project, Value: nt548-labs}
+  InstancePrivate:
+    Type: AWS::EC2::Instance
+    Properties:
+      LaunchTemplate:
+        LaunchTemplateId: !Ref Ec2Settings
+        Version: !GetAtt Ec2Settings.LatestVersionNumber
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: false
+          SubnetId: !Ref PrivateSubnetId
+          GroupSet: [!Ref PrivateSecurityGroupId]
+      Tags:
+        - {Key: Name, Value: !Sub '${Name}-private'}
+        - {Key: Project, Value: nt548-labs}
+Outputs:
+  PublicInstanceId:
+    Value: !Ref InstancePublic
+  PrivateInstanceId:
+    Value: !Ref InstancePrivate

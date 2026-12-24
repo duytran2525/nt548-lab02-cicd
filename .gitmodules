@@ -1,0 +1,3 @@
+[submodule "microservices"]
+	path = microservices
+	url = https://github.com/duytran2525/nt548-8d-copilot.git

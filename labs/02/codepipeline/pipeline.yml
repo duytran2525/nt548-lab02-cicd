@@ -1,0 +1,96 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CodeCommit, CodeBuild cfn-lint and Taskcat, and CloudFormation deploy for NT548
+Parameters:
+  RepositoryName:
+    Type: String
+    Default: nt548-lab-cloudformation
+  RepositoryBranch:
+    Type: String
+    Default: nt548/8d-devops
+  ArtifactBucket:
+    Type: String
+    Description: Existing private S3 bucket for the CodePipeline and Taskcat artifacts
+  PipelineRoleArn:
+    Type: String
+    Description: Existing role trusted by codepipeline.amazonaws.com
+  BuildRoleArn:
+    Type: String
+    Description: Existing role trusted by codebuild.amazonaws.com
+  DeployRoleArn:
+    Type: String
+    Description: Existing role trusted by cloudformation.amazonaws.com
+  OperatorCidr:
+    Type: String
+    AllowedPattern: '^([0-9]{1,3}\.){3}[0-9]{1,3}/32$'
+  OperatorPublicKey:
+    Type: String
+    AllowedPattern: '^ssh-(ed25519|rsa) [A-Za-z0-9+/]+=*( .*)?$'
+  InstanceProfile:
+    Type: String
+    Default: LabInstanceProfile
+  LambdaRoleName:
+    Type: String
+    Default: LabRole
+Resources:
+  Build:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      ServiceRole: !Ref BuildRoleArn
+      TimeoutInMinutes: 35
+      Artifacts:
+        Type: CODEPIPELINE
+      Source:
+        Type: CODEPIPELINE
+        BuildSpec: labs/02/codepipeline/buildspec.yml
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/standard:7.0
+        EnvironmentVariables:
+          - {Name: LAB_ARTIFACT_BUCKET, Value: !Ref ArtifactBucket}
+          - {Name: LAB_OPERATOR_CIDR, Value: !Ref OperatorCidr}
+          - {Name: LAB_OPERATOR_PUBLIC_KEY, Value: !Ref OperatorPublicKey}
+          - {Name: LAB_INSTANCE_PROFILE, Value: !Ref InstanceProfile}
+          - {Name: LAB_LAMBDA_ROLE_NAME, Value: !Ref LambdaRoleName}
+  Pipeline:
+    Type: AWS::CodePipeline::Pipeline
+    Properties:
+      RoleArn: !Ref PipelineRoleArn
+      ArtifactStore:
+        Type: S3
+        Location: !Ref ArtifactBucket
+      Stages:
+        - Name: Source
+          Actions:
+            - Name: CodeCommit
+              ActionTypeId: {Category: Source, Owner: AWS, Provider: CodeCommit, Version: '1'}
+              Configuration:
+                RepositoryName: !Ref RepositoryName
+                BranchName: !Ref RepositoryBranch
+                PollForSourceChanges: 'true'
+              OutputArtifacts: [{Name: SourceOutput}]
+        - Name: BuildAndTest
+          Actions:
+            - Name: CfnLintAndTaskcat
+              ActionTypeId: {Category: Build, Owner: AWS, Provider: CodeBuild, Version: '1'}
+              Configuration:
+                ProjectName: !Ref Build
+              InputArtifacts: [{Name: SourceOutput}]
+              OutputArtifacts: [{Name: BuildOutput}]
+        - Name: Deploy
+          Actions:
+            - Name: DeployCloudFormation
+              ActionTypeId: {Category: Deploy, Owner: AWS, Provider: CloudFormation, Version: '1'}
+              Configuration:
+                ActionMode: CREATE_UPDATE
+                StackName: nt548-lab-cfn-pipeline
+                RoleArn: !Ref DeployRoleArn
+                Capabilities: CAPABILITY_AUTO_EXPAND
+                TemplatePath: BuildOutput::packaged.yml
+                TemplateConfiguration: BuildOutput::parameters.json
+              InputArtifacts: [{Name: BuildOutput}]
+Outputs:
+  PipelineName:
+    Value: !Ref Pipeline
+  BuildProjectName:
+    Value: !Ref Build

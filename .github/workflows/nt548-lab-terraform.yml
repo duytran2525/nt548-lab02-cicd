@@ -1,0 +1,62 @@
+name: NT548 Lab 2 Terraform on AWS
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Create and test the lab network, or remove its lab-specific resources
+        required: true
+        type: choice
+        options: [apply, destroy, academy-test]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nt548-terraform-lab-network
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_NT548_LAB_AWS == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check Terraform access policies
+        run: python3 labs/01/scripts/checkov.py
+
+  terraform:
+    needs: checks
+    runs-on: [self-hosted, linux, "${{ inputs.operation == 'academy-test' && 'nt548-lab02-aws' || 'nt548-lab02-state' }}"]
+    timeout-minutes: 35
+    env:
+      TF_IN_AUTOMATION: 'true'
+      AWS_PAGER: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        if: inputs.operation != 'academy-test'
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - name: Apply or remove the dedicated lab VPC
+        shell: bash
+        env:
+          LAB_OPERATION: ${{ inputs.operation }}
+        run: |
+          if [[ "$LAB_OPERATION" == academy-test ]]; then
+            source labs/02/scripts/academy-tools.sh
+            bash labs/02/scripts/academy-operator.sh labs/02/scripts/academy-terraform.sh
+          else
+            bash labs/02/scripts/terraform-aws.sh
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nt548-lab-terraform-evidence
+          path: ${{ runner.temp }}/nt548-lab-terraform-verification.txt
+          if-no-files-found: ignore

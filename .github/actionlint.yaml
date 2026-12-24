@@ -1,0 +1,4 @@
+self-hosted-runner:
+  labels:
+    - nt548-lab02-aws
+    - nt548-lab02-state

@@ -1,0 +1,155 @@
+name: Lab 02 validation
+on:
+  workflow_dispatch:
+    inputs:
+      include_app:
+        description: Build the pinned private 8D source and validate using SonarQube and a temporary K3s cluster
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify saved results
+        run: python tests/check_evidence.py
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate and test the Terraform modules
+        working-directory: labs/01/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test -no-color
+      - name: Block deployments after failed tests or package changes (offline)
+        run: bash labs/02/tests/pipeline-gates.sh
+      - name: Validate CloudFormation network and pipeline templates
+        run: |
+          python -m pip install 'cfn-lint>=1.30,<2'
+          cfn-lint -t labs/01/cloudformation/template.yml labs/01/cloudformation/modules/*.yml labs/02/codepipeline/pipeline.yml labs/02/scripts/operator.yml
+      - name: Check Terraform access policies
+        run: python labs/01/scripts/checkov.py
+
+  app:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.include_app
+    uses: ./.github/workflows/nt548-ci.yml
+    secrets:
+      NT548_APP_READ_TOKEN: ${{ secrets.NT548_APP_READ_TOKEN }}
+    with:
+      export_images: true
+
+  sonar:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.include_app
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: duytran2525/nt548-8d-copilot
+          ref: 345d2cd8fbd83eb2c205e8ff9924413795591201
+          token: ${{ secrets.NT548_APP_READ_TOKEN }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Start an isolated SonarQube instance and issue a scan token
+        run: bash labs/02/scripts/start-sonar.sh
+      - name: Analyze the 8D Copilot services
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_HOST_URL: http://127.0.0.1:9000
+          SONAR_TOKEN: ${{ env.NT548_SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.projectKey=nt548-8d-lab
+            -Dsonar.sources=srv,ops/ml
+            -Dsonar.exclusions=**/node_modules/**,**/artifacts/**,**/__tests__/**,**/*.test.js
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+      - name: Save SonarQube results
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "$NT548_SONAR_TOKEN" ]]; then
+            mkdir -p sonar-evidence
+            for endpoint in qualitygates/project_status measures/component; do
+              case "$endpoint" in
+                qualitygates/*) query='projectKey=nt548-8d-lab' ;;
+                *) query='component=nt548-8d-lab&metricKeys=bugs,vulnerabilities,code_smells,ncloc' ;;
+              esac
+              curl -fsS -u "$NT548_SONAR_TOKEN:" "http://127.0.0.1:9000/api/$endpoint?$query" \
+                > "sonar-evidence/${endpoint##*/}.json"
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nt548-lab-sonarqube
+          path: sonar-evidence
+          if-no-files-found: ignore
+      - name: Stop SonarQube
+        if: always()
+        run: docker rm -f nt548-lab-sonar || true
+
+  deploy:
+    needs: [app, sonar, infrastructure]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.include_app
+    runs-on: ubuntu-latest
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: duytran2525/nt548-8d-copilot
+          ref: 345d2cd8fbd83eb2c205e8ff9924413795591201
+          token: ${{ secrets.NT548_APP_READ_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@v4
+        with:
+          name: nt548-verified-images
+          path: ${{ runner.temp }}/nt548-images
+      - name: Install the Kubernetes clients
+        shell: bash
+        run: |
+          curl -fLsS https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64 -o "$RUNNER_TEMP/k3d"
+          curl -fLsS https://dl.k8s.io/release/v1.33.5/bin/linux/amd64/kubectl -o "$RUNNER_TEMP/kubectl"
+          curl -fLsS https://dl.k8s.io/release/v1.33.5/bin/linux/amd64/kubectl.sha256 -o "$RUNNER_TEMP/kubectl.sha256"
+          (cd "$RUNNER_TEMP" && printf '%s  kubectl\n' "$(cat kubectl.sha256)" | sha256sum -c -)
+          chmod +x "$RUNNER_TEMP/k3d" "$RUNNER_TEMP/kubectl"
+          printf '%s\n' "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Deploy verified microservices to K3s
+        shell: bash
+        run: |
+          archive_dir="$RUNNER_TEMP/nt548-images"
+          for service in frontend backend model; do
+            gzip -dc "$archive_dir/$service.tar.gz" | docker load
+            image=$(grep -E "^eightd-$service:verified-[0-9a-f]{12}$" "$archive_dir/images.txt")
+            docker tag "$image" "eightd-$service:demo"
+          done
+          pwsh -NoProfile -File ops/scripts/local-k3s.ps1
+      - name: Record Kubernetes state
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f ops/.local/kubeconfig.yaml ]]; then
+            KUBECONFIG=ops/.local/kubeconfig.yaml kubectl -n eightd-demo get pods,pvc -o wide
+            KUBECONFIG=ops/.local/kubeconfig.yaml kubectl -n argocd get application eightd
+          fi
+      - name: Stop the isolated cluster
+        if: always()
+        run: |
+          docker rm -f eightd-nt548-git || true
+          k3d cluster delete eightd-nt548 || true

@@ -1,0 +1,25 @@
+GitHub 3149c6ae8577206725e33eea945139e047b4dc03
+CodeCommit nt548/8d-devops e848b7e0f451b8c701512df66c64fb1a85dd3a23
+PASS six files retrieved and matched byte for byte
+PASS cfn-lint root template and three nested stacks
+PASS removed temporary CodeCommit repository
+Build SHA256 66a46986d8d625bec3f276913ec4e384168bb43de83909e4b5341a579dc5859f
+Taskcat stack nt548-cfn-727bd23cad17ad07 in us-east-1
+PASS Taskcat CREATE_COMPLETE
+PASS deleted CloudFormation root and child stacks nt548-cfn-727bd23cad17ad07
+Deploy SHA256 66a46986d8d625bec3f276913ec4e384168bb43de83909e4b5341a579dc5859f
+Deploy stack nt548-cfn-deploy-727bd23cad17ad07 in us-east-1
+PASS independent CloudFormation deployment CREATE_COMPLETE
+PASS VPC and public/private subnets
+PASS attached internet gateway and public NAT with an Elastic IP
+PASS public route through IGW and private route through NAT
+PASS default group locked down and SSH sources restricted
+PASS EC2 placement, public/private IPv4 and IMDSv2
+PASS public instance reached the private SSH service
+PASS public HTTPS egress observed through its own IPv4
+PASS private HTTPS egress observed through NAT
+PASS authenticated SSH login to public from operator
+PASS authenticated SSH login to private through public
+PASS deleted CloudFormation root and child stacks nt548-cfn-deploy-727bd23cad17ad07
+PASS removed temporary S3 bucket
+PASS removed temporary SSH client and its security group
