@@ -71,7 +71,7 @@ cfn-lint -t labs/01/cloudformation/template.yml labs/01/cloudformation/modules/*
 python labs/02/tests/check_templates.py
 ```
 
-Đọc [hướng dẫn AWS](docs/AWS.md) trước khi tạo tài nguyên. Cần ngân sách, quota, quyền tương ứng và thời gian dọn NAT. Repo mới không tự nhận runner hay thông tin đăng nhập từ đồ án. Các workflow chỉ chạy theo yêu cầu.
+Đọc [hướng dẫn AWS](docs/AWS.md) trước khi tạo tài nguyên. Cần ngân sách, quota, quyền tương ứng và thời gian dọn NAT. Repo mới không tự nhận runner hay thông tin đăng nhập từ đồ án. **Lab 02 validation** tự kiểm tra Terraform, CloudFormation, Checkov và minh chứng khi push lên `main` hoặc khi mở pull request. Các workflow tạo tài nguyên AWS chỉ chạy bằng tay, vì NAT Gateway tính phí theo giờ và mỗi lượt cần người theo dõi việc dọn mạng.
 
 - **Câu 1.** Trên EC2 Linux x64 được phép, dùng runner riêng có nhãn `nt548-lab02-aws`, Python 3.12, pip, Docker, jq, curl, OpenSSH và role của lab. Sau khi xét quyền, đặt biến `ENABLE_NT548_LAB_AWS=true` trong riêng repo này. Chạy kiểm tra `preflight` trước. Chọn `academy-test` ở workflow Terraform để tạo, kiểm tra, hủy theo state riêng. Hai thao tác `apply` và `destroy` riêng lẻ dành cho máy lưu state cố định mang nhãn `nt548-lab02-state` và có `~/.local/state/nt548-labs/terraform.tfvars.json`. Không dùng hai runner của đồ án.
 - **Câu 2 theo đề.** [Hướng dẫn CodePipeline](docs/CodePipeline.md) dùng [mẫu cấp role](labs/02/codepipeline/personal.yml) hoặc tài nguyên được cấp sẵn cùng [buildspec](labs/02/codepipeline/buildspec.yml). Ngày 24/12/2026, CodeBuild đã chạy cfn-lint và Taskcat, sau đó CloudFormation tạo stack đích. [Bản kiểm kê](labs/02/evidence/native/cleanup.json) ghi nhận việc thu hồi tài nguyên của cả ba lượt.
@@ -79,16 +79,16 @@ python labs/02/tests/check_templates.py
 
 ## 3. Docker, SonarQube và K3s
 
-Thư mục `microservices` là submodule trỏ tới [mã nguồn chính xác của lượt kiểm thử](https://github.com/duytran2525/nt548-8d-copilot/tree/345d2cd8fbd83eb2c205e8ff9924413795591201). Chỉ người có quyền đọc repo ứng dụng mới tải được phần này. Các tệp hạ tầng, workflow và minh chứng nằm trực tiếp trong repo Lab 2.
+Thư mục `microservices` là submodule trỏ tới [mã nguồn chính xác của lượt kiểm thử](https://github.com/duytran2525/nt548-8d-copilot/tree/345d2cd8fbd83eb2c205e8ff9924413795591201). Các tệp hạ tầng, workflow và minh chứng nằm trực tiếp trong repo Lab 2.
 
 ```bash
 git submodule update --init -- microservices
 git -C microservices rev-parse HEAD
 ```
 
-HEAD mong đợi là `345d2cd8fbd83eb2c205e8ff9924413795591201`. Để tái lập CI đầy đủ, cấp secret `NT548_APP_READ_TOKEN` chỉ đọc nội dung repo ứng dụng rồi chọn **Lab 02 validation** với `include_app=true` trên `main`. Các job checkout cùng SHA, tắt lưu thông tin xác thực và không dùng runner AWS. Job SonarQube phân tích `srv` và `ops/ml`. Job app dựng image, kiểm thử, quét Trivy và chuyển các image đã kiểm qua artifact. Job deploy chờ hạ tầng, ứng dụng và SonarQube hoàn tất rồi dùng k3d trên runner tạm.
+HEAD mong đợi là `345d2cd8fbd83eb2c205e8ff9924413795591201`. Để tái lập CI đầy đủ, chọn **Lab 02 validation** với `include_app=true` trên `main`. Nếu repo ứng dụng chuyển về private, cấp secret `NT548_APP_READ_TOKEN` chỉ có quyền đọc. Các job checkout cùng SHA, tắt lưu thông tin xác thực và không dùng runner AWS. Job SonarQube phân tích `srv` và `ops/ml`. Job app dựng image, kiểm thử, quét Trivy và chuyển các image đã kiểm qua artifact. Job deploy chờ hạ tầng, ứng dụng và SonarQube hoàn tất rồi dùng k3d trên runner tạm.
 
-Đối chiếu [quality gate](labs/02/evidence/sonar/project_status.json) với [chỉ số](labs/02/evidence/sonar/component.json). Trạng thái `OK` cùng `conditions: []` không đảm bảo mã sạch. Lượt gốc còn 13 bugs, 10 code smells và 1 vulnerability. Xem cả Argo CD, trạng thái PVC, kết quả đọc báo cáo và gợi ý của mô hình sau khi triển khai.
+Đối chiếu [quality gate](labs/02/evidence/sonar/project_status.json) với [chỉ số](labs/02/evidence/sonar/component.json). Trạng thái `OK` cùng `conditions: []` không đảm bảo mã sạch. Lượt gốc còn 13 bugs, 10 code smells và 1 vulnerability. Từ ngày 25/12/2026, [start-sonar.sh](labs/02/scripts/start-sonar.sh) tạo quality gate `nt548-baseline` lấy ba số này làm giới hạn, nên job dừng khi một chỉ số tăng thêm. Gate giữ mức nợ hiện tại, chưa yêu cầu sửa các lỗi cũ. Xem cả Argo CD, trạng thái PVC, kết quả đọc báo cáo và gợi ý của mô hình sau khi triển khai.
 
 [Bản trích ứng dụng](labs/02/evidence/app-ci.json) đối chiếu 1.446 ca Jest đạt và 22 ca bỏ qua, cùng ID sau khi khởi động lại backend, trạng thái Argo CD và PVC. [Bộ lọc Trivy](labs/02/evidence/trivy-summary.json) chỉ xét CRITICAL có bản vá. [Mô hình được chấp nhận](labs/02/evidence/model/accepted/metrics.json) và [mô hình bị từ chối](labs/02/evidence/model/rejected/metrics.json) dùng chung ngưỡng 0,70. [Danh mục artifact](labs/02/evidence/artifacts.json) lưu mã băm các gói nguồn để người có quyền đối chiếu.
 
