@@ -1,6 +1,6 @@
 # Lab 2, câu 2. Chạy CodePipeline trên tài khoản AWS cá nhân
 
-**Trạng thái hiện tại.** [Lượt trên Academy](../labs/02/evidence/pipeline.json) dùng GitHub Actions. Cấu hình dưới đây đã qua kiểm tra cục bộ. Nhóm còn cần kết quả chạy trên CodePipeline và CodeBuild.
+Ngày 24/12/2026, [lượt thứ ba tại Sydney](../labs/02/evidence/native/) hoàn tất Source → BuildAndTest → Deploy sau một lần thử lại riêng Deploy với cùng gói. Mạng và SSH đạt 10/10. Nhóm đã thu hồi các tài nguyên tạm. [Lượt Academy](../labs/02/evidence/pipeline.json) trước đó dùng GitHub Actions.
 
 Dùng PowerShell 7.4+, AWS CLI v2 và Python 3.10+ tại thư mục gốc của repo Lab 2. Không cần submodule ứng dụng, runner của đồ án hay quyền AWS của thành viên khác. Không chạy các lệnh tạo tài nguyên trước khi chủ tài khoản kiểm tra và chấp thuận chi phí.
 
@@ -9,6 +9,7 @@ Dùng PowerShell 7.4+, AWS CLI v2 và Python 3.10+ tại thư mục gốc của 
 - Tại **Billing**, xem loại gói, credit còn dùng được, hạn sử dụng và ngân sách. Nếu cần bảo đảm không trả tiền và chưa xác nhận được gói phù hợp, dừng ở bước này. [AWS Free Tier](https://aws.amazon.com/vi/free/) có điều kiện. [NAT Gateway và IPv4 công khai](https://aws.amazon.com/vpc/pricing/) có thể phát sinh phí, kể cả khi chỉ chạy thử. Còn có EC2, EBS, S3, log, build và pipeline.
 - Dùng phiên tạm của chủ tài khoản, tránh dùng root. Kiểm tra đúng Region, đủ quota cho một build Linux Small, hai `t3.micro` (4 vCPU), VPC, NAT Gateway và một EIP. Kiểm tra CodeCommit, CodeBuild, CodePipeline, CloudFormation, Lambda, SSM, S3, CloudWatch Logs, IAM và `iam:PassRole`. Các lệnh liệt kê chỉ kiểm tra quyền đọc.
 - Đọc [personal.yml](../labs/02/codepipeline/personal.yml) trước khi dùng. Mẫu tạo các role cho EC2, Lambda, CloudFormation, CodeBuild và CodePipeline, cùng instance profile, log group, repo CodeCommit và bucket S3 riêng. Một số quyền thay đổi mạng áp dụng trong cả Region. Chỉ dùng mẫu trong tài khoản thử nghiệm tách biệt, giới hạn người ghi vào repo nguồn và người sửa pipeline. Với tài khoản đang có dịch vụ quan trọng, nhờ chủ tài khoản cấp role phù hợp theo mục cuối.
+- Taskcat 0.9.58 gọi `DescribeStacks` không kèm tên để tìm stack con khi lập báo cáo. BuildRole được đọc các stack trong Region. Khi xóa cặp khóa EC2, CloudFormation cần `ssm:DeleteParameter` trên đường dẫn `/ec2/keypair/key-*`, kể cả khi nhập khóa public. Quyền này cũng có thể ảnh hưởng tham số cặp khóa khác. Khi tạo stack con, DeployRole chỉ được chuyển chính nó cho CloudFormation qua `iam:PassRole`. Kiểm tra trước khi cấp quyền và dùng môi trường tách biệt. Xem [sự kiện của hai lượt lỗi](../labs/02/evidence/native/errors.json).
 - Thay profile, Region và đường dẫn khóa public bên dưới. Dùng khóa riêng cho bài lab, giữ private key ngoài repo. Lấy IPv4 công khai của máy thử từ mạng đang dùng. Tránh ghi phiên terminal, địa chỉ IP, ARN hoặc khóa vào Git.
 
 ```powershell
@@ -82,7 +83,9 @@ $pipeline = aws cloudformation describe-stacks --stack-name $pipeId --output jso
 aws codepipeline list-pipeline-executions --pipeline-name $pipeline --max-items 1 --query 'pipelineExecutionSummaries[0].status' --output text
 ```
 
-Trong CodePipeline, mở lần chạy có commit trùng `$revision`. Cần trạng thái **Succeeded** ở cả Source, BuildAndTest và Deploy của cùng một execution. Đối chiếu log CodeBuild có cfn-lint và Taskcat, stack thử `$testStack` đã xóa, stack đích `$target` và ba stack con đã tạo xong. Lưu ảnh trước khi dọn.
+Trong CodePipeline, chọn execution có commit trùng `$revision`. Cần trạng thái **Succeeded** ở cả Source, BuildAndTest và Deploy của cùng một execution. CodeBuild chạy cfn-lint rồi gọi Taskcat với `--no-delete`. Buildspec lấy ID stack thử, kiểm tra tên, lưu trạng thái tạo, xóa theo ID và chờ xóa xong. Taskcat phải trả về mã 0 và stack thử phải đạt `CREATE_COMPLETE` trước khi xóa. Chỉ khi đủ các điều kiện đó mới chuyển sang Deploy.
+
+Lưu bản trích đã lọc của execution, log và các sự kiện CloudFormation trước khi dọn. Đối chiếu stack đích `$target` và ba stack con đã tạo xong.
 
 Đợi cả hai EC2 vượt health checks và chuyển sang Online trong Systems Manager. [verify.py](../labs/01/scripts/verify.py) gửi lệnh kiểm tra qua SSM đến hai máy của stack đích. Ở chế độ này có tám dòng PASS, gồm đường SSH đến cổng 22 và địa chỉ IP ra Internet qua NAT. Hai lần đăng nhập SSH thật là phép thử riêng trong [AWS.md](AWS.md).
 
@@ -93,7 +96,7 @@ python labs/01/scripts/verify.py --stack $target --operator-cidr $cidr --region 
 
 ### Đối chiếu một lượt chạy trước khi thu hồi
 
-Chọn Execution ID của lượt có đúng SHA trên CodePipeline. Chạy khi stack đích còn tồn tại. [verify-native.py](../labs/02/codepipeline/verify-native.py) chỉ đọc dữ liệu AWS. Cần quyền đọc execution, action, build, log stream và stack. Script dành cho lần tạo mới, từ chối dữ liệu có nhiều lần thử lại trong cùng một execution.
+Chọn Execution ID có đúng SHA trên CodePipeline và chạy khi stack đích còn tồn tại. [verify-native.py](../labs/02/codepipeline/verify-native.py) chỉ đọc execution, action, build, log, stack và sự kiện CloudFormation. Script chấp nhận tối đa một lần thử lại riêng Deploy sau lỗi, với cùng cấu hình và cùng đối tượng BuildOutput trên S3. Bản trích ghi số lần thử lại và thời điểm bắt đầu cả hai lần.
 
 ```powershell
 $execution = Read-Host 'CodePipeline execution ID'
@@ -104,7 +107,7 @@ New-Item -ItemType Directory -Force labs/02/evidence/native | Out-Null
 $result | Set-Content "labs/02/evidence/native/$revision.json" -Encoding utf8NoBOM
 ```
 
-Kết quả gồm SHA, thời điểm, ba trạng thái, hai dòng xác nhận từ CodeBuild, stack thử đã xóa và ba stack con ở đích. Chỉ hai tệp `packaged.yml` và `parameters.json` đi tiếp sang Deploy. Chạy `python labs/02/tests/test_native.py -v` để kiểm tra bộ đối chiếu bằng dữ liệu mô phỏng.
+Kết quả gồm SHA, thời điểm, ba trạng thái, ba dòng xác nhận của CodeBuild, sự kiện xóa xong stack thử và ba stack con ở đích. Chỉ hai tệp `packaged.yml` và `parameters.json` đi tiếp sang Deploy. Chạy `python labs/02/tests/test_native.py -v` và `bash labs/02/tests/native-cleanup.sh` để thử cục bộ.
 
 Lưu riêng kết quả mạng và thu hồi. Chỉ đưa dữ liệu đã che thông tin nhạy cảm vào `labs/02/evidence/native/`. Không đưa artifact thô, tham số, ID tài khoản, IP hay khóa vào Git. Giữ nguyên kết quả Academy cũ. Nếu thất bại, ghi đúng stage, thao tác và mã lỗi, rồi dọn phần đã tạo.
 

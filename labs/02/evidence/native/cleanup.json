@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-24T13:01:18.913461+00:00",
+  "region": "ap-southeast-2",
+  "remaining": {
+    "buckets": 0,
+    "buildProjects": 0,
+    "elasticIPs": 0,
+    "functions": 0,
+    "instances": 0,
+    "interfaces": 0,
+    "internetGateways": 0,
+    "keyPairs": 0,
+    "launchTemplates": 0,
+    "logGroups": 0,
+    "natGateways": 0,
+    "pipelines": 0,
+    "profiles": 0,
+    "repositories": 0,
+    "roles": 0,
+    "routeTables": 0,
+    "securityGroups": 0,
+    "subnets": 0,
+    "volumesInRegion": 0,
+    "vpcs": 0
+  },
+  "resourcesDeleted": 119,
+  "revision": "4fc8130ba1af81a86eb5cfa7fb094362e431c18a",
+  "stacksDeleted": 19
+}

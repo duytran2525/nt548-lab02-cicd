@@ -1,0 +1,135 @@
+{
+  "revision": "4fc8130ba1af81a86eb5cfa7fb094362e431c18a",
+  "region": "ap-southeast-2",
+  "executionSHA256": "f9d24564bcb21344e073484e2477c6539eca7d7e03b248bd2f9a73444ef82953",
+  "status": "Succeeded",
+  "actions": [
+    {
+      "stage": "Source",
+      "action": "CodeCommit",
+      "provider": "CodeCommit",
+      "status": "Succeeded",
+      "start": "2026-12-24T19:36:23.062000+07:00",
+      "end": "2026-12-24T19:36:26.097000+07:00"
+    },
+    {
+      "stage": "BuildAndTest",
+      "action": "CfnLintAndTaskcat",
+      "provider": "CodeBuild",
+      "status": "Succeeded",
+      "start": "2026-12-24T19:36:26.546000+07:00",
+      "end": "2026-12-24T19:44:05.691000+07:00"
+    },
+    {
+      "stage": "Deploy",
+      "action": "DeployCloudFormation",
+      "provider": "CloudFormation",
+      "status": "Failed",
+      "start": "2026-12-24T19:44:06.207000+07:00",
+      "end": "2026-12-24T19:44:39.720000+07:00"
+    },
+    {
+      "stage": "Deploy",
+      "action": "DeployCloudFormation",
+      "provider": "CloudFormation",
+      "status": "Succeeded",
+      "start": "2026-12-24T19:46:30.860000+07:00",
+      "end": "2026-12-24T19:50:40.769000+07:00"
+    }
+  ],
+  "build": {
+    "status": "SUCCEEDED",
+    "image": "aws/codebuild/standard:7.0",
+    "size": "BUILD_GENERAL1_SMALL",
+    "phases": [
+      {
+        "phase": "SUBMITTED",
+        "status": "SUCCEEDED",
+        "seconds": 0
+      },
+      {
+        "phase": "QUEUED",
+        "status": "SUCCEEDED",
+        "seconds": 0
+      },
+      {
+        "phase": "PROVISIONING",
+        "status": "SUCCEEDED",
+        "seconds": 3
+      },
+      {
+        "phase": "DOWNLOAD_SOURCE",
+        "status": "SUCCEEDED",
+        "seconds": 0
+      },
+      {
+        "phase": "INSTALL",
+        "status": "SUCCEEDED",
+        "seconds": 18
+      },
+      {
+        "phase": "PRE_BUILD",
+        "status": "SUCCEEDED",
+        "seconds": 1
+      },
+      {
+        "phase": "BUILD",
+        "status": "SUCCEEDED",
+        "seconds": 421
+      },
+      {
+        "phase": "POST_BUILD",
+        "status": "SUCCEEDED",
+        "seconds": 0
+      },
+      {
+        "phase": "UPLOAD_ARTIFACTS",
+        "status": "SUCCEEDED",
+        "seconds": 0
+      },
+      {
+        "phase": "FINALIZING",
+        "status": "SUCCEEDED",
+        "seconds": 0
+      },
+      {
+        "phase": "COMPLETED",
+        "status": null,
+        "seconds": null
+      }
+    ]
+  },
+  "log": [
+    {
+      "time": "2026-12-24T12:36:51.148000+00:00",
+      "message": "PASS cfn-lint"
+    },
+    {
+      "time": "2026-12-24T12:36:53.164000+00:00",
+      "message": "version 0.9.58"
+    },
+    {
+      "time": "2026-12-24T12:43:52.621000+00:00",
+      "message": "PASS Taskcat cleanup"
+    },
+    {
+      "time": "2026-12-24T12:43:52.621000+00:00",
+      "message": "PASS Taskcat"
+    }
+  ],
+  "buildArtifact": {
+    "sha256": "5dddda62f0d6c8472e3a61dc41e51459838e6776ce8943c74d5f1f70504e2716",
+    "files": [
+      "packaged.yml",
+      "parameters.json"
+    ]
+  },
+  "codeCommitFiles": {
+    "labs/01/cloudformation/template.yml": "e65952f2ea81a413bf2e5765ef78f4ce3b24d23ca6cacb534fb9dc7f90e769e9",
+    "labs/01/cloudformation/modules/network.yml": "71baaacf6f504fd6e3e04f6774eab4fcc48386f390c9a4302040a875a031e8d1",
+    "labs/01/cloudformation/modules/compute.yml": "74212b253ea6aaf74c1a49d1b8965febb443eab0982d9cd9becb43f49144b8e8",
+    "labs/01/cloudformation/modules/security.yml": "c6504ae5f495bd906dfd512d40f577ac00e02bb46882b2aca286d547c3f8f053",
+    "labs/02/codepipeline/buildspec.yml": "42b8012c82e4c46c6a872ad0905d636052ab6a70510dcb3c6ddc9aef1fcd17ae",
+    "labs/02/codepipeline/taskcat-config.py": "aa06b4f800c8e855beccc9ca7af3e6c9585a0bc330752c5a9d270cb711122831"
+  }
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "time": "2026-12-24T12:21:21Z",
+    "action": "DescribeStacks",
+    "error": "AccessDenied",
+    "role": "BuildRole",
+    "stackNameProvided": false
+  },
+  {
+    "time": "2026-12-24T12:21:49Z",
+    "action": "DeleteParameter",
+    "error": "AccessDenied",
+    "role": "BuildRole"
+  },
+  {
+    "time": "2026-12-24T12:22:31Z",
+    "action": "DescribeStacks",
+    "error": "AccessDenied",
+    "role": "BuildRole",
+    "stackNameProvided": false
+  },
+  {
+    "time": "2026-12-24T12:32:29Z",
+    "action": "DescribeStacks",
+    "error": "AccessDenied",
+    "role": "BuildRole",
+    "stackNameProvided": false
+  },
+  {
+    "time": "2026-12-24T12:33:12Z",
+    "action": "DeleteParameter",
+    "error": "ParameterNotFound",
+    "role": "BuildRole"
+  }
+]
