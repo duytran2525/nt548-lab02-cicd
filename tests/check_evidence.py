@@ -1,7 +1,6 @@
 """Check the submitted historical evidence locally. No network or cloud credentials."""
+import importlib.util
 import json
-from datetime import datetime
-from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,8 +66,6 @@ for key in ("Remaining lab instances", "Remaining lab VPCs", "Active or deleting
     check(key + " 0" in audit, key)
 print("PASS Checkov 8/8, Terraform 23 created & destroyed, Taskcat and post-run inventory")
 
-import importlib.util
-
 spec = importlib.util.spec_from_file_location("pipeline", E.parent / "scripts/verify-pipeline.py")
 pipeline = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pipeline)
@@ -83,65 +80,15 @@ for item in ("Remaining lab instances 0", "Remaining lab VPCs 0", "Active test s
     check(item in inventory["checks"], item)
 print(f"PASS Academy pipeline, revision {revision[:10]}, package {digest[:12]}")
 
-# Native AWS run uses a separate CodeCommit repository and an isolated lifecycle.
-native = load("native/verified.json")
-execution = load("native/attempt-3.json")
-network = load("native/network.json")
-cleanup = load("native/cleanup.json")
-timeline = load("native/timeline.json")
-rev = native["sourceCommit"]
-check(execution["revision"] == network["revision"] == cleanup["revision"] == rev, "native source")
-check(execution["status"] == "Succeeded" and execution["build"]["status"] == "SUCCEEDED", "native build")
-stages = [("Source", "CodeCommit"), ("BuildAndTest", "CodeBuild"), ("Deploy", "CloudFormation")]
-actions = [a for a in execution["actions"] if a["status"] == "Succeeded"]
-before = load("native/before-retry.json")
-check(before["status"] == "Failed" and before["executionSHA256"] == execution["executionSHA256"] and
-      before["buildArtifact"] == execution["buildArtifact"] and before["actions"] == execution["actions"][:3] and
-      before["actions"][-1]["status"] == "Failed" and before["actions"][-1]["stage"] == "Deploy" and
-      len(execution["actions"]) == 4 and native["deployRetries"] == 1, "Deploy retry")
-check([(a["stage"], a["provider"]) for a in actions] == stages and
-      all(a["status"] == native["stages"][a["stage"]] == "Succeeded" for a in actions), "native stages")
-check([x["message"] for x in execution["log"] if x["message"].startswith("PASS ")] ==
-      native["checks"] == ["PASS cfn-lint", "PASS Taskcat cleanup", "PASS Taskcat"], "CodeBuild checks")
-check(execution["buildArtifact"]["files"] == ["packaged.yml", "parameters.json"], "BuildOutput")
-sources = ["labs/01/cloudformation/template.yml", "labs/02/codepipeline/buildspec.yml",
-           "labs/02/codepipeline/taskcat-config.py"]
-sources += [f"labs/01/cloudformation/modules/{x}.yml" for x in ("compute", "network", "security")]
-check({f: sha256((ROOT / f).read_bytes()).hexdigest() for f in sources} == execution["codeCommitFiles"],
-      "six submitted files differ from CodeCommit")
-attempts = [load(f"native/attempt-{i}.json") for i in (1, 2)] + [execution]
-check(len({run["executionSHA256"] for run in attempts}) == 3, "distinct executions")
-for failed in attempts[:2]:
-    check(failed["status"] == "Failed" and [(a["stage"], a["status"]) for a in failed["actions"]] ==
-          [("Source", "Succeeded"), ("BuildAndTest", "Failed")], "Deploy blocked after failed test")
-check(attempts[1]["codeCommitFiles"] == execution["codeCommitFiles"], "source after IAM change")
-check(native["testStack"] == "DELETE_COMPLETE" and native["targetStack"] == "CREATE_COMPLETE" and
-      native["nested"] == ["Compute", "Network", "Security"], "native stack state")
-check([row["stack"] for row in timeline] == ["foundation", "pipeline", "test", "test", "test", "target", "target"],
-      "CloudFormation timeline")
-dt = datetime.fromisoformat
-for run, stack in zip(attempts, timeline[2:5]):
-    check(dt(run["actions"][1]["start"]) <= dt(stack["events"][0]["time"]) <= dt(run["actions"][1]["end"]),
-          "test outside expected build")
-check(dt(native["buildStarted"]) <= dt(native["testDeleted"]) == dt(timeline[4]["events"][-1]["time"]) <=
-      dt(native["firstDeployStarted"]) == dt(before["actions"][-1]["start"]) <= dt(timeline[5]["events"][0]["time"]) <=
-      dt(timeline[5]["events"][-1]["time"]) <= dt(native["deployStarted"]) == dt(actions[2]["start"]) <=
-      dt(timeline[6]["events"][0]["time"]) <=
-      dt(actions[2]["end"]) <= dt(network["checkedAt"]) <= dt(timeline[6]["events"][-1]["time"]) <=
-      dt(cleanup["checkedAt"]), "cleanup/deploy order")
-check(network["checks"] == list(checks) and network["ssmOnline"] == network["ec2Healthy"] == 2, "live SSH and network")
-for row in timeline:
-    check(row["events"][-1]["status"] == "DELETE_COMPLETE", "root teardown")
-    if row is timeline[5]:
-        check(not row["nested"] and "ROLLBACK_COMPLETE" in [e["status"] for e in row["events"]], "rollback")
-    elif row["stack"] in ("test", "target"):
-        check(row["nested"] == dict.fromkeys(native["nested"], "DELETE_COMPLETE"), "nested teardown")
-remaining = cleanup["remaining"]
-check(cleanup["stacksDeleted"] == 19 and
-      {"instances", "volumesInRegion", "natGateways", "elasticIPs", "vpcs", "roles", "profiles", "pipelines",
-       "repositories", "buckets", "functions", "buildProjects", "logGroups"} <= remaining.keys() and
-      all(n == 0 for n in remaining.values()), "AWS inventory")
-print(f"PASS CodePipeline {rev[:12]}, 3/3 stages, 10/10 live checks, 19 stacks deleted")
+# Validate the Sydney records separately from the Academy run.
+native_spec = importlib.util.spec_from_file_location(
+    "native_evidence", E.parent / "scripts/verify_native_evidence.py")
+native = importlib.util.module_from_spec(native_spec)
+native_spec.loader.exec_module(native)
+try:
+    print("PASS", native.validate(native.load_records(), checks))
+except (KeyError, TypeError, ValueError, OSError, IndexError) as error:
+    raise SystemExit(f"FAIL native evidence: {error}") from error
 
 app = runs[46592394999]
 check(app["head_sha"] == "345d2cd8fbd83eb2c205e8ff9924413795591201" and len(app["jobs"]) == 6, "application CI")
