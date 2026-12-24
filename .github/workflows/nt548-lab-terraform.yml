@@ -21,7 +21,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.ENABLE_NT548_LAB_AWS == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Check Terraform access policies
@@ -35,10 +35,10 @@ jobs:
       TF_IN_AUTOMATION: 'true'
       AWS_PAGER: ''
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         if: inputs.operation != 'academy-test'
         with:
           terraform_version: 1.12.2
@@ -54,7 +54,7 @@ jobs:
           else
             bash labs/02/scripts/terraform-aws.sh
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: nt548-lab-terraform-evidence
