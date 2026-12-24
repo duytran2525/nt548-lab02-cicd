@@ -1,0 +1,220 @@
+[
+  {
+    "stack": "foundation",
+    "events": [
+      {
+        "status": "CREATE_IN_PROGRESS",
+        "time": "2026-12-24T12:12:06.369000+00:00"
+      },
+      {
+        "status": "CREATE_COMPLETE",
+        "time": "2026-12-24T12:15:06.838000+00:00"
+      },
+      {
+        "status": "UPDATE_IN_PROGRESS",
+        "time": "2026-12-24T12:25:58.539000+00:00"
+      },
+      {
+        "status": "UPDATE_COMPLETE_CLEANUP_IN_PROGRESS",
+        "time": "2026-12-24T12:26:27.366000+00:00"
+      },
+      {
+        "status": "UPDATE_COMPLETE",
+        "time": "2026-12-24T12:26:28.043000+00:00"
+      },
+      {
+        "status": "UPDATE_IN_PROGRESS",
+        "time": "2026-12-24T12:35:35.832000+00:00"
+      },
+      {
+        "status": "UPDATE_COMPLETE_CLEANUP_IN_PROGRESS",
+        "time": "2026-12-24T12:36:08.926000+00:00"
+      },
+      {
+        "status": "UPDATE_COMPLETE",
+        "time": "2026-12-24T12:36:09.543000+00:00"
+      },
+      {
+        "status": "UPDATE_IN_PROGRESS",
+        "time": "2026-12-24T12:45:47.747000+00:00"
+      },
+      {
+        "status": "UPDATE_COMPLETE_CLEANUP_IN_PROGRESS",
+        "time": "2026-12-24T12:46:14.850000+00:00"
+      },
+      {
+        "status": "UPDATE_COMPLETE",
+        "time": "2026-12-24T12:46:15.492000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T13:00:31.535000+00:00"
+      },
+      {
+        "status": "DELETE_COMPLETE",
+        "time": "2026-12-24T13:01:02.163000+00:00"
+      }
+    ],
+    "nested": {}
+  },
+  {
+    "stack": "pipeline",
+    "events": [
+      {
+        "status": "CREATE_IN_PROGRESS",
+        "time": "2026-12-24T12:15:26.320000+00:00"
+      },
+      {
+        "status": "CREATE_COMPLETE",
+        "time": "2026-12-24T12:15:34.707000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T12:54:48.596000+00:00"
+      },
+      {
+        "status": "DELETE_COMPLETE",
+        "time": "2026-12-24T12:54:53.364000+00:00"
+      }
+    ],
+    "nested": {}
+  },
+  {
+    "stack": "test",
+    "events": [
+      {
+        "status": "CREATE_IN_PROGRESS",
+        "time": "2026-12-24T12:17:00.576000+00:00"
+      },
+      {
+        "status": "CREATE_COMPLETE",
+        "time": "2026-12-24T12:20:38.442000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T12:21:21.173000+00:00"
+      },
+      {
+        "status": "DELETE_FAILED",
+        "time": "2026-12-24T12:21:56.871000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T12:22:33.282000+00:00"
+      },
+      {
+        "status": "DELETE_COMPLETE",
+        "time": "2026-12-24T12:24:14.153000+00:00"
+      }
+    ],
+    "nested": {
+      "Compute": "DELETE_COMPLETE",
+      "Network": "DELETE_COMPLETE",
+      "Security": "DELETE_COMPLETE"
+    }
+  },
+  {
+    "stack": "test",
+    "events": [
+      {
+        "status": "CREATE_IN_PROGRESS",
+        "time": "2026-12-24T12:28:09.092000+00:00"
+      },
+      {
+        "status": "CREATE_COMPLETE",
+        "time": "2026-12-24T12:31:23.977000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T12:32:33.631000+00:00"
+      },
+      {
+        "status": "DELETE_COMPLETE",
+        "time": "2026-12-24T12:34:50.843000+00:00"
+      }
+    ],
+    "nested": {
+      "Compute": "DELETE_COMPLETE",
+      "Network": "DELETE_COMPLETE",
+      "Security": "DELETE_COMPLETE"
+    }
+  },
+  {
+    "stack": "test",
+    "events": [
+      {
+        "status": "CREATE_IN_PROGRESS",
+        "time": "2026-12-24T12:36:55.565000+00:00"
+      },
+      {
+        "status": "CREATE_COMPLETE",
+        "time": "2026-12-24T12:40:33.122000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T12:41:21.218000+00:00"
+      },
+      {
+        "status": "DELETE_COMPLETE",
+        "time": "2026-12-24T12:43:38.400000+00:00"
+      }
+    ],
+    "nested": {
+      "Compute": "DELETE_COMPLETE",
+      "Network": "DELETE_COMPLETE",
+      "Security": "DELETE_COMPLETE"
+    }
+  },
+  {
+    "stack": "target",
+    "events": [
+      {
+        "status": "CREATE_IN_PROGRESS",
+        "time": "2026-12-24T12:44:07.710000+00:00"
+      },
+      {
+        "status": "ROLLBACK_IN_PROGRESS",
+        "time": "2026-12-24T12:44:11.084000+00:00"
+      },
+      {
+        "status": "ROLLBACK_COMPLETE",
+        "time": "2026-12-24T12:44:12.821000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T12:45:36.427000+00:00"
+      },
+      {
+        "status": "DELETE_COMPLETE",
+        "time": "2026-12-24T12:45:38.111000+00:00"
+      }
+    ],
+    "nested": {}
+  },
+  {
+    "stack": "target",
+    "events": [
+      {
+        "status": "CREATE_IN_PROGRESS",
+        "time": "2026-12-24T12:46:31.746000+00:00"
+      },
+      {
+        "status": "CREATE_COMPLETE",
+        "time": "2026-12-24T12:50:34.510000+00:00"
+      },
+      {
+        "status": "DELETE_IN_PROGRESS",
+        "time": "2026-12-24T12:54:59.880000+00:00"
+      },
+      {
+        "status": "DELETE_COMPLETE",
+        "time": "2026-12-24T13:00:22.364000+00:00"
+      }
+    ],
+    "nested": {
+      "Compute": "DELETE_COMPLETE",
+      "Network": "DELETE_COMPLETE",
+      "Security": "DELETE_COMPLETE"
+    }
+  }
+]

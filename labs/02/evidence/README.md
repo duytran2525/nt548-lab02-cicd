@@ -1,5 +1,9 @@
 # Minh chứng Lab 2
 
+## Câu 2 trên CodePipeline
+
+[Lượt AWS cá nhân ngày 24/12/2026](native/) có ba giai đoạn thành công trong cùng một execution, gồm một lần thử lại Deploy sau rollback. [Đối chiếu](native/verified.json) xác nhận stack thử đã xóa trước khi CloudFormation tạo stack đích. Xem riêng [10 phép kiểm mạng và SSH](native/network.json), [sự kiện các stack](native/timeline.json) và [kiểm kê sau khi dọn](native/cleanup.json). Hai lượt lỗi dừng ở BuildAndTest cũng có bản ghi riêng.
+
 ## Câu 2 trên AWS Academy
 
 [Lượt chạy GitHub Actions](https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256605586) lấy sáu tệp từ cùng một commit CodeCommit, chạy cfn-lint và Taskcat, xóa stack thử rồi triển khai một stack độc lập bằng CloudFormation. Bước kiểm tra kết nối chạy trên stack đích. GitHub Actions thực hiện vai trò của CodeBuild và CodePipeline trong phương án thay thế này.

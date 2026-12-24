@@ -1,0 +1,18 @@
+{
+  "checkedAt": "2026-12-24T12:54:30.943792+00:00",
+  "revision": "4fc8130ba1af81a86eb5cfa7fb094362e431c18a",
+  "ec2Healthy": 2,
+  "ssmOnline": 2,
+  "checks": [
+    "PASS VPC and public/private subnets",
+    "PASS attached internet gateway and public NAT with an Elastic IP",
+    "PASS public route through IGW and private route through NAT",
+    "PASS default group locked down and SSH sources restricted",
+    "PASS EC2 placement, public/private IPv4 and IMDSv2",
+    "PASS public instance reached the private SSH service",
+    "PASS public HTTPS egress observed through its own IPv4",
+    "PASS private HTTPS egress observed through NAT",
+    "PASS authenticated SSH login to public from operator",
+    "PASS authenticated SSH login to private through public"
+  ]
+}

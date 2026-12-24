@@ -39,7 +39,12 @@ jobs:
       - name: Validate CloudFormation network and pipeline templates
         run: |
           python -m pip install 'cfn-lint>=1.30,<2'
-          cfn-lint -t labs/01/cloudformation/template.yml labs/01/cloudformation/modules/*.yml labs/02/codepipeline/pipeline.yml labs/02/scripts/operator.yml
+          cfn-lint -t labs/01/cloudformation/template.yml labs/01/cloudformation/modules/*.yml labs/02/codepipeline/pipeline.yml labs/02/codepipeline/personal.yml labs/02/scripts/operator.yml
+      - name: Check Q2 CodePipeline contracts, records and teardown offline
+        run: |
+          python -m unittest discover -s labs/02/tests -p 'test_*.py'
+          python labs/02/tests/check_templates.py
+          bash labs/02/tests/native-cleanup.sh
       - name: Check Terraform access policies
         run: python labs/01/scripts/checkov.py
 

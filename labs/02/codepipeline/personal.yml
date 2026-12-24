@@ -113,7 +113,8 @@ Resources:
                   - s3:AbortMultipartUpload
                 Resource: !Sub '${Artifacts.Arn}/*'
               - Effect: Allow
-                Action: cloudformation:ListStacks
+                # Taskcat 0.9.58 discovers nested stacks via an unfiltered DescribeStacks.
+                Action: [cloudformation:ListStacks, cloudformation:DescribeStacks]
                 Resource: '*'
                 Condition: {StringEquals: {'aws:RequestedRegion': !Ref 'AWS::Region'}}
               - Effect: Allow
@@ -190,6 +191,12 @@ Resources:
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
+          # Nested stacks inherit the parent's execution role.
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt DeployRole.Arn
+            Condition:
+              StringEquals: {'iam:PassedToService': cloudformation.amazonaws.com}
           - Effect: Allow
             Action: [cloudformation:CreateStack, cloudformation:UpdateStack, cloudformation:DeleteStack]
             Resource: !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}-app-*/*'
@@ -220,6 +227,10 @@ Resources:
           - Effect: Allow
             Action: [ssm:GetParameters, ssm:GetParameter]
             Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}::parameter/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64'
+          # The EC2::KeyPair delete handler checks this path even for imported public keys.
+          - Effect: Allow
+            Action: ssm:DeleteParameter
+            Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/ec2/keypair/key-*'
           - Effect: Allow
             Action: [cloudformation:ValidateTemplate, cloudformation:GetTemplateSummary, cloudformation:ListExports, logs:DescribeLogGroups]
             Resource: '*'

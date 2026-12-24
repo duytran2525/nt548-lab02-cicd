@@ -23,7 +23,9 @@ def main():
         )
 
     paths = [
-        *sorted((root / "labs/01/cloudformation").rglob("*.yml")),
+        root / "labs/01/cloudformation/template.yml",
+        *(root / "labs/01/cloudformation/modules" / f"{name}.yml"
+          for name in ("compute", "network", "security")),
         root / "labs/02/codepipeline/buildspec.yml",
         root / "labs/02/codepipeline/taskcat-config.py",
     ]

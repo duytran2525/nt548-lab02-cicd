@@ -1,4 +1,5 @@
 """Check the submitted historical evidence locally. No network or cloud credentials."""
+import importlib.util
 import json
 from pathlib import Path
 
@@ -65,8 +66,6 @@ for key in ("Remaining lab instances", "Remaining lab VPCs", "Active or deleting
     check(key + " 0" in audit, key)
 print("PASS Checkov 8/8, Terraform 23 created & destroyed, Taskcat and post-run inventory")
 
-import importlib.util
-
 spec = importlib.util.spec_from_file_location("pipeline", E.parent / "scripts/verify-pipeline.py")
 pipeline = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pipeline)
@@ -79,13 +78,24 @@ check(inventory["url"] == runs[49256854488]["html_url"], "final inventory")
 for item in ("Remaining lab instances 0", "Remaining lab VPCs 0", "Active test stacks 0",
              "UNAVAILABLE codebuild list-projects AccessDeniedException"):
     check(item in inventory["checks"], item)
-print(f"PASS alternative pipeline only, revision {revision[:10]}, package {digest[:12]}")
+print(f"PASS Academy pipeline, revision {revision[:10]}, package {digest[:12]}")
+
+# Validate the Sydney records separately from the Academy run.
+native_spec = importlib.util.spec_from_file_location(
+    "native_evidence", E.parent / "scripts/verify_native_evidence.py")
+native = importlib.util.module_from_spec(native_spec)
+native_spec.loader.exec_module(native)
+try:
+    print("PASS", native.validate(native.load_records(), checks))
+except (KeyError, TypeError, ValueError, OSError, IndexError) as error:
+    raise SystemExit(f"FAIL native evidence: {error}") from error
+
 app = runs[46592394999]
 check(app["head_sha"] == "345d2cd8fbd83eb2c205e8ff9924413795591201" and len(app["jobs"]) == 6, "application CI")
 check(load("sonar/project_status.json")["projectStatus"]["status"] == "OK", "SonarQube gate")
 measures = {m["metric"]: int(m["value"]) for m in load("sonar/component.json")["component"]["measures"]}
 check(measures == {"bugs": 13, "code_smells": 10, "vulnerabilities": 1, "ncloc": 17317}, "SonarQube measures")
-print("PASS 6 CI jobs and SonarQube snapshot. CodeBuild/CodePipeline execution remains unverified.")
+print("PASS 6 CI jobs and SonarQube snapshot.")
 
 summary = load("app-ci.json")
 check(summary["source"] == app["html_url"] and summary["commit"] == app["head_sha"], "CI source")
