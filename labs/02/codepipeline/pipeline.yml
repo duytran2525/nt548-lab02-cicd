@@ -7,6 +7,10 @@ Parameters:
   RepositoryBranch:
     Type: String
     Default: nt548/8d-devops
+  TargetStackName:
+    Type: String
+    Default: nt548-lab-cfn-pipeline
+    AllowedPattern: '^nt548-(lab-cfn-pipeline|g4-[a-f0-9]{8}-app)$'
   ArtifactBucket:
     Type: String
     Description: Existing private S3 bucket for the CodePipeline and Taskcat artifacts
@@ -35,6 +39,7 @@ Resources:
   Build:
     Type: AWS::CodeBuild::Project
     Properties:
+      Name: !Sub '${AWS::StackName}-build'
       ServiceRole: !Ref BuildRoleArn
       TimeoutInMinutes: 35
       Artifacts:
@@ -52,9 +57,11 @@ Resources:
           - {Name: LAB_OPERATOR_PUBLIC_KEY, Value: !Ref OperatorPublicKey}
           - {Name: LAB_INSTANCE_PROFILE, Value: !Ref InstanceProfile}
           - {Name: LAB_LAMBDA_ROLE_NAME, Value: !Ref LambdaRoleName}
+          - {Name: LAB_TASKCAT_STACK, Value: !Sub '${AWS::StackName}-test'}
   Pipeline:
     Type: AWS::CodePipeline::Pipeline
     Properties:
+      PipelineType: V1
       RoleArn: !Ref PipelineRoleArn
       ArtifactStore:
         Type: S3
@@ -83,7 +90,7 @@ Resources:
               ActionTypeId: {Category: Deploy, Owner: AWS, Provider: CloudFormation, Version: '1'}
               Configuration:
                 ActionMode: CREATE_UPDATE
-                StackName: nt548-lab-cfn-pipeline
+                StackName: !Ref TargetStackName
                 RoleArn: !Ref DeployRoleArn
                 Capabilities: CAPABILITY_AUTO_EXPAND
                 TemplatePath: BuildOutput::packaged.yml

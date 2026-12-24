@@ -1,0 +1,332 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: NT548 Group 4, Lab 2 Q2. Use a new nt548-g4-xxxxxxxx stack in an isolated AWS lab account.
+# This stack creates IAM roles and an empty source repository. It does not start a build.
+# The companion stack must be named <this-stack>-pipe and target <this-stack>-app.
+Resources:
+  Source:
+    Type: AWS::CodeCommit::Repository
+    Properties:
+      RepositoryName: !Sub '${AWS::StackName}-source'
+      RepositoryDescription: CloudFormation inputs only for NT548 Lab 2 Q2
+  Artifacts:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireDisposableLabArtifacts
+            Status: Enabled
+            ExpirationInDays: 2
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+  BuildLog:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/codebuild/${AWS::StackName}-pipe-build'
+      RetentionInDays: 1
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore'
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+  DefaultGroupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: RestrictLabDefaultGroup
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ec2:DescribeSecurityGroupRules
+                Resource: '*'
+                Condition: {StringEquals: {'aws:RequestedRegion': !Ref 'AWS::Region'}}
+              - Effect: Allow
+                Action: [ec2:RevokeSecurityGroupEgress, ec2:RevokeSecurityGroupIngress]
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*'
+                  - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group-rule/*'
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/nt548/labs/${AWS::StackName}-*:*'
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: cloudformation.amazonaws.com}
+            Action: sts:AssumeRole
+  BuildRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: codebuild.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnEquals:
+                aws:SourceArn: !Sub 'arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${AWS::StackName}-pipe-build'
+      Policies:
+        - PolicyName: RunTest
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt BuildLog.Arn
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:PutObjectAcl
+                  - s3:DeleteObject
+                  - s3:AbortMultipartUpload
+                Resource: !Sub '${Artifacts.Arn}/*'
+              - Effect: Allow
+                Action: cloudformation:ListStacks
+                Resource: '*'
+                Condition: {StringEquals: {'aws:RequestedRegion': !Ref 'AWS::Region'}}
+              - Effect: Allow
+                Action: s3:GetBucketTagging
+                Resource: !GetAtt Artifacts.Arn
+              - Effect: Allow
+                Action: [cloudformation:CreateStack, cloudformation:DeleteStack, cloudformation:UpdateStack]
+                Resource: !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}-pipe-test*/*'
+  PipelineRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: codepipeline.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: OrchestrateSingleLab
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - codecommit:GetBranch
+                  - codecommit:GetCommit
+                  - codecommit:GetRepository
+                  - codecommit:UploadArchive
+                  - codecommit:GetUploadArchiveStatus
+                  - codecommit:CancelUploadArchive
+                Resource: !GetAtt Source.Arn
+              - Effect: Allow
+                Action: [codebuild:StartBuild, codebuild:BatchGetBuilds]
+                Resource: !Sub 'arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${AWS::StackName}-pipe-build'
+              - Effect: Allow
+                Action: [s3:PutObject, s3:PutObjectAcl, s3:PutObjectTagging, s3:GetObjectTagging, s3:GetObjectVersionTagging]
+                Resource: !Sub '${Artifacts.Arn}/*'
+              - Effect: Allow
+                Action:
+                  - cloudformation:CreateStack
+                  - cloudformation:UpdateStack
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStackResources
+                  - cloudformation:GetTemplate
+                Resource: !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}-app/*'
+              - Effect: Allow
+                Action: cloudformation:ValidateTemplate
+                Resource: '*'
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt DeployRole.Arn
+                Condition:
+                  StringEquals: {'iam:PassedToService': cloudformation.amazonaws.com}
+  ArtifactReads:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: ReadPrivateLabArtifacts
+      Roles: [!Ref PipelineRole, !Ref BuildRole, !Ref DeployRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [s3:GetBucketLocation, s3:GetBucketVersioning, s3:GetBucketAcl, s3:ListBucket]
+            Resource: !GetAtt Artifacts.Arn
+          - Effect: Allow
+            Action: [s3:GetObject, s3:GetObjectVersion]
+            Resource: !Sub '${Artifacts.Arn}/*'
+  DeployNested:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: DeployNestedApplication
+      Roles: [!Ref DeployRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [cloudformation:CreateStack, cloudformation:UpdateStack, cloudformation:DeleteStack]
+            Resource: !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}-app-*/*'
+  StackResources:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: ProvisionTestAndDeployment
+      Roles: [!Ref BuildRole, !Ref DeployRole]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [iam:GetInstanceProfile]
+            Resource: !GetAtt Profile.Arn
+          - Effect: Allow
+            Action: iam:GetRole
+            Resource: [!GetAtt InstanceRole.Arn, !GetAtt DefaultGroupRole.Arn]
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt InstanceRole.Arn
+            Condition:
+              StringEquals: {'iam:PassedToService': ec2.amazonaws.com}
+          - Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt DefaultGroupRole.Arn
+            Condition:
+              StringEquals: {'iam:PassedToService': lambda.amazonaws.com}
+          - Effect: Allow
+            Action: [ssm:GetParameters, ssm:GetParameter]
+            Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}::parameter/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64'
+          - Effect: Allow
+            Action: [cloudformation:ValidateTemplate, cloudformation:GetTemplateSummary, cloudformation:ListExports, logs:DescribeLogGroups]
+            Resource: '*'
+            Condition: {StringEquals: {'aws:RequestedRegion': !Ref 'AWS::Region'}}
+          - Effect: Allow
+            Action:
+              - cloudformation:DescribeStacks
+              - cloudformation:DescribeStackEvents
+              - cloudformation:DescribeStackResources
+              - cloudformation:DescribeStackResource
+              - cloudformation:ListStackResources
+              - cloudformation:GetTemplate
+              - cloudformation:TagResource
+              - cloudformation:UntagResource
+            Resource: !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}-*/*'
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:DeleteLogGroup
+              - logs:PutRetentionPolicy
+              - logs:DeleteRetentionPolicy
+              - logs:TagResource
+              - logs:UntagResource
+              - logs:ListTagsForResource
+              - logs:TagLogGroup
+              - logs:ListTagsLogGroup
+            Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/nt548/labs/${AWS::StackName}-*'
+          - Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:InvokeFunction
+              - lambda:ListTags
+              - lambda:TagResource
+              - lambda:UntagResource
+            Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-*'
+          # Some EC2 APIs lack resource-level control. Only use in an isolated lab account.
+          - Effect: Allow
+            Action:
+              - ec2:Describe*
+              - ec2:CreateVpc
+              - ec2:ModifyVpcAttribute
+              - ec2:DeleteVpc
+              - ec2:CreateSubnet
+              - ec2:ModifySubnetAttribute
+              - ec2:DeleteSubnet
+              - ec2:CreateInternetGateway
+              - ec2:AttachInternetGateway
+              - ec2:DetachInternetGateway
+              - ec2:DeleteInternetGateway
+              - ec2:AllocateAddress
+              - ec2:ReleaseAddress
+              - ec2:CreateNatGateway
+              - ec2:DeleteNatGateway
+              - ec2:CreateRouteTable
+              - ec2:DeleteRouteTable
+              - ec2:AssociateRouteTable
+              - ec2:DisassociateRouteTable
+              - ec2:CreateRoute
+              - ec2:ReplaceRoute
+              - ec2:DeleteRoute
+              - ec2:CreateSecurityGroup
+              - ec2:DeleteSecurityGroup
+              - ec2:AuthorizeSecurityGroupIngress
+              - ec2:RevokeSecurityGroupIngress
+              - ec2:AuthorizeSecurityGroupEgress
+              - ec2:RevokeSecurityGroupEgress
+              - ec2:ImportKeyPair
+              - ec2:DeleteKeyPair
+              - ec2:CreateLaunchTemplate
+              - ec2:CreateLaunchTemplateVersion
+              - ec2:DeleteLaunchTemplate
+              - ec2:DeleteLaunchTemplateVersions
+              - ec2:RunInstances
+              - ec2:TerminateInstances
+              - ec2:CreateTags
+              - ec2:DeleteTags
+            Resource: '*'
+            Condition: {StringEquals: {'aws:RequestedRegion': !Ref 'AWS::Region'}}
+          - Effect: Deny
+            Action: ec2:RunInstances
+            Resource: !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*'
+            Condition: {StringNotEquals: {'ec2:InstanceType': t3.micro}}
+          - Effect: Deny
+            Action: [ec2:TerminateInstances, ec2:DeleteVpc]
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*'
+              - !Sub 'arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:vpc/*'
+            Condition: {StringNotEquals: {'ec2:ResourceTag/Project': nt548-labs}}
+Outputs:
+  RepositoryName:
+    Value: !GetAtt Source.Name
+  ArtifactBucket:
+    Value: !Ref Artifacts
+  PipelineRoleArn:
+    Value: !GetAtt PipelineRole.Arn
+  BuildRoleArn:
+    Value: !GetAtt BuildRole.Arn
+  DeployRoleArn:
+    Value: !GetAtt DeployRole.Arn
+  InstanceProfile:
+    Value: !Ref Profile
+  LambdaRoleName:
+    Value: !Ref DefaultGroupRole
+  TargetStackName:
+    Value: !Sub '${AWS::StackName}-app'
