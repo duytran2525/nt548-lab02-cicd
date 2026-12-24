@@ -34,7 +34,7 @@ CodeCommit, nhánh `nt548/8d-devops`, commit `4fc8130ba1af81a86eb5cfa7fb094362e4
 ## Hai lần dừng trước Deploy
 
 1. [Lượt 1](attempt-1.json) tạo được stack thử. CloudFormation gặp lỗi khi xóa cặp khóa và Taskcat bị từ chối đọc danh sách stack. Nhóm dọn lại stack bằng phiên chủ tài khoản, bổ sung `ssm:DeleteParameter` cho đường dẫn cặp khóa EC2 và chờ xóa theo đúng ID trong buildspec.
-2. [Lượt 2](attempt-2.json) tự xóa xong stack thử. Taskcat 0.9.58 vẫn gọi `DescribeStacks` không kèm tên để tìm stack con khi lập báo cáo. Nhóm cấp quyền đọc cho BuildRole trong Region và chạy lượt 3 với cùng commit. [Các sự kiện CloudTrail](errors.json) chỉ giữ thời điểm, thao tác, loại lỗi và vai trò. `ParameterNotFound` sau khi cấp quyền khác với `AccessDenied` ở lượt đầu.
+2. [Lượt 2](attempt-2.json) tự xóa xong stack thử. Taskcat 0.9.58 vẫn gọi `DescribeStacks` không kèm tên để tìm stack con khi lập báo cáo. Nhóm cấp quyền đọc cho BuildRole trong Region và chạy lượt 3 với cùng commit. Vì commit không đổi, nhóm khởi chạy lượt này bằng lệnh `StartPipelineExecution`. [Các sự kiện CloudTrail](errors.json) chỉ giữ thời điểm, thao tác, loại lỗi và vai trò. `ParameterNotFound` sau khi cấp quyền khác với `AccessDenied` ở lượt đầu.
 
 ## Kiểm tra mạng và thu hồi
 

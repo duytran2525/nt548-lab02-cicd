@@ -95,7 +95,11 @@ check(app["head_sha"] == "345d2cd8fbd83eb2c205e8ff9924413795591201" and len(app[
 check(load("sonar/project_status.json")["projectStatus"]["status"] == "OK", "SonarQube gate")
 measures = {m["metric"]: int(m["value"]) for m in load("sonar/component.json")["component"]["measures"]}
 check(measures == {"bugs": 13, "code_smells": 10, "vulnerabilities": 1, "ncloc": 17317}, "SonarQube measures")
-print("PASS 6 CI jobs and SonarQube snapshot.")
+for name, status, smells in (("baseline-gate", "OK", "10"), ("violation-gate", "ERROR", "11")):
+    gate = load(f"sonar/{name}.json")["projectStatus"]
+    counts = {c["metricKey"]: c["actualValue"] for c in gate["conditions"]}
+    check(gate["status"] == status and counts["code_smells"] == smells, f"SonarQube {name}")
+print("PASS 6 CI jobs and SonarQube snapshots.")
 
 summary = load("app-ci.json")
 check(summary["source"] == app["html_url"] and summary["commit"] == app["head_sha"], "CI source")
