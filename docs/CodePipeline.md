@@ -91,7 +91,22 @@ if ($env:LAB_OPERATOR_INSTANCE -or $env:LAB_OPERATOR_GROUP) { throw 'Use a clean
 python labs/01/scripts/verify.py --stack $target --operator-cidr $cidr --region $region
 ```
 
-Lưu SHA CodeCommit, thời gian, kết quả các stage, log kiểm thử, trạng thái stack, kết quả mạng và thu hồi. Chỉ đưa dữ liệu đã che thông tin nhạy cảm vào `labs/02/evidence/native/`. Không đưa artifact thô, tham số, ID tài khoản, IP hay khóa vào Git. Giữ nguyên kết quả Academy cũ. Nếu thất bại, ghi đúng stage, thao tác và mã lỗi, rồi dọn phần đã tạo.
+### Đối chiếu một lượt chạy trước khi thu hồi
+
+Chọn Execution ID của lượt có đúng SHA trên CodePipeline. Chạy khi stack đích còn tồn tại. [verify-native.py](../labs/02/codepipeline/verify-native.py) chỉ đọc dữ liệu AWS. Cần quyền đọc execution, action, build, log stream và stack. Script dành cho lần tạo mới, từ chối dữ liệu có nhiều lần thử lại trong cùng một execution.
+
+```powershell
+$execution = Read-Host 'CodePipeline execution ID'
+$result = python "$dir/verify-native.py" --base $base --region $region --pipeline $pipeline --execution $execution --revision $revision
+if ($LASTEXITCODE -ne 0) { throw 'Evidence check failed' }
+$result | ConvertFrom-Json | Out-Null
+New-Item -ItemType Directory -Force labs/02/evidence/native | Out-Null
+$result | Set-Content "labs/02/evidence/native/$revision.json" -Encoding utf8NoBOM
+```
+
+Kết quả gồm SHA, thời điểm, ba trạng thái, hai dòng xác nhận từ CodeBuild, stack thử đã xóa và ba stack con ở đích. Chỉ hai tệp `packaged.yml` và `parameters.json` đi tiếp sang Deploy. Chạy `python labs/02/tests/test_native.py -v` để kiểm tra bộ đối chiếu bằng dữ liệu mô phỏng.
+
+Lưu riêng kết quả mạng và thu hồi. Chỉ đưa dữ liệu đã che thông tin nhạy cảm vào `labs/02/evidence/native/`. Không đưa artifact thô, tham số, ID tài khoản, IP hay khóa vào Git. Giữ nguyên kết quả Academy cũ. Nếu thất bại, ghi đúng stage, thao tác và mã lỗi, rồi dọn phần đã tạo.
 
 ## 4. Thu hồi sau mỗi lần thử, kể cả khi lỗi
 

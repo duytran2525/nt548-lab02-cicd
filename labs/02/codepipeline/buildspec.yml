@@ -8,6 +8,7 @@ phases:
   pre_build:
     commands:
       - cfn-lint -t labs/01/cloudformation/template.yml labs/01/cloudformation/modules/*.yml
+      - echo "PASS cfn-lint"
   build:
     commands:
       - |
@@ -17,10 +18,10 @@ phases:
           --s3-bucket "$LAB_ARTIFACT_BUCKET" --s3-prefix nt548/nested --output-template-file build/packaged.yml
         python labs/02/codepipeline/taskcat-config.py build
         cd build
-        taskcat test run
+        taskcat test run --minimal-output
+        echo "PASS Taskcat"
 artifacts:
   base-directory: build
   files:
     - packaged.yml
     - parameters.json
-    - taskcat_outputs/**/*
