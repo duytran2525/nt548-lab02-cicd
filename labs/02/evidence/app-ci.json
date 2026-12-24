@@ -1,0 +1,53 @@
+{
+  "source": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999",
+  "commit": "345d2cd8fbd83eb2c205e8ff9924413795591201",
+  "description": "Sanitized selection from the original job logs. Report and volume identifiers omitted. Times are UTC.",
+  "jest": {
+    "at": "2026-12-01T06:42:09.3922720Z",
+    "passed": 1446,
+    "skipped": 22,
+    "total": 1468,
+    "suites_passed": 52,
+    "suites_skipped": 1
+  },
+  "compose_report_id_match": true,
+  "smoke": [
+    {
+      "stage": "Compose initial",
+      "at": "2026-12-01T06:44:09.9363242Z",
+      "status": "passed",
+      "modelVersion": "7fa79ce491a8da1b",
+      "durationMs": 175
+    },
+    {
+      "stage": "Compose after backend restart",
+      "at": "2026-12-01T06:44:14.6502156Z",
+      "status": "passed",
+      "modelVersion": "7fa79ce491a8da1b",
+      "durationMs": 115
+    },
+    {
+      "stage": "K3s",
+      "at": "2026-12-01T06:48:26.4442121Z",
+      "status": "passed",
+      "modelVersion": "7fa79ce491a8da1b",
+      "durationMs": 127
+    }
+  ],
+  "sonarqube": {
+    "at": "2026-12-01T06:44:17.8286011Z",
+    "status": "PASSED"
+  },
+  "argo": {
+    "at": "2026-12-01T06:48:26.4441367Z",
+    "revision": "4be257d4e420339485d92453de153477278a8e8a",
+    "sync": "Synced",
+    "health": "Healthy"
+  },
+  "postgres": {
+    "at": "2026-12-01T06:48:26.5728636Z",
+    "status": "Bound",
+    "capacity": "3Gi",
+    "access": "RWO"
+  }
+}

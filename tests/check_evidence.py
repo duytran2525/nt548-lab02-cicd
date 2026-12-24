@@ -86,3 +86,29 @@ check(load("sonar/project_status.json")["projectStatus"]["status"] == "OK", "Son
 measures = {m["metric"]: int(m["value"]) for m in load("sonar/component.json")["component"]["measures"]}
 check(measures == {"bugs": 13, "code_smells": 10, "vulnerabilities": 1, "ncloc": 17317}, "SonarQube measures")
 print("PASS 6 CI jobs and SonarQube snapshot. CodeBuild/CodePipeline execution remains unverified.")
+
+summary = load("app-ci.json")
+check(summary["source"] == app["html_url"] and summary["commit"] == app["head_sha"], "CI source")
+tests = summary["jest"]
+check(tests["passed"] == 1446 and tests["skipped"] == 22 and
+      tests["passed"] + tests["skipped"] == tests["total"], "Jest totals")
+check(summary["compose_report_id_match"], "different report after restart")
+check([s["durationMs"] for s in summary["smoke"]] == [175, 115, 127] and
+      all(s["status"] == "passed" for s in summary["smoke"]), "smoke checks")
+check(summary["argo"]["sync"] == "Synced" and summary["argo"]["health"] == "Healthy" and
+      summary["postgres"]["status"] == "Bound", "Argo CD / PostgreSQL")
+print("PASS Jest totals, Compose restart, K3s, PVC and Argo CD summary")
+
+trivy = load("trivy-summary.json")
+check(trivy["filter"] == "vuln, CRITICAL, ignore-unfixed" and
+      set(trivy["images"]) == {"backend", "frontend", "model"} and
+      all(x["results"] > 0 and x["listed_vulnerabilities"] == 0 for x in trivy["images"].values()),
+      "runtime scan summary")
+positive = load("model/accepted/metrics.json")
+negative = load("model/rejected/metrics.json")
+check(positive["dataset_sha256"] == negative["dataset_sha256"], "model datasets")
+check(positive["threshold"] == negative["threshold"] == 0.70, "model thresholds")
+check(positive["passed"] and positive["f1_macro"] == 1 and not negative["passed"] and
+      negative["f1_macro"] < negative["threshold"] and "model_version" not in negative, "model decisions")
+check(all(s["modelVersion"] == positive["model_version"] for s in summary["smoke"]), "deployed model")
+print("PASS three filtered Trivy reports and model gate decisions")

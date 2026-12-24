@@ -12,5 +12,19 @@
     "url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/49256605586/artifacts/16737808181",
     "source": 49256605586,
     "name": "nt548-cloudformation-evidence"
+  },
+  {
+    "id": 15460890297,
+    "digest": "sha256:7763cbdf674b914239520e7161a3fdd9a441f1cb8d7bba9059060e8ff2b22b3d",
+    "name": "nt548-app-evidence",
+    "source": 46592394999,
+    "url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/artifacts/15460890297"
+  },
+  {
+    "id": 15460480363,
+    "digest": "sha256:8e6d7e92e77586578186ccd1ffecbb893b69af9ad15fa64eb40895b7e31e992d",
+    "name": "nt548-model-metrics",
+    "source": 46592394999,
+    "url": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999/artifacts/15460480363"
   }
 ]

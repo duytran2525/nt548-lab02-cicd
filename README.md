@@ -67,4 +67,6 @@ HEAD mong đợi là `345d2cd8fbd83eb2c205e8ff9924413795591201`. Để tái lậ
 
 Đối chiếu [quality gate](labs/02/evidence/sonar/project_status.json) với [chỉ số](labs/02/evidence/sonar/component.json). Trạng thái `OK` cùng `conditions: []` không đảm bảo mã sạch. Lượt gốc còn 13 bugs, 10 code smells và 1 vulnerability. Xem cả Argo CD, trạng thái PVC, kết quả đọc báo cáo và gợi ý của mô hình sau khi triển khai.
 
+[Bản trích ứng dụng](labs/02/evidence/app-ci.json) đối chiếu 1.446 ca Jest đạt và 22 ca bỏ qua, cùng ID sau khi khởi động lại backend, trạng thái Argo CD và PVC. [Bộ lọc Trivy](labs/02/evidence/trivy-summary.json) chỉ xét CRITICAL có bản vá. [Mô hình được chấp nhận](labs/02/evidence/model/accepted/metrics.json) và [mô hình bị từ chối](labs/02/evidence/model/rejected/metrics.json) dùng chung ngưỡng 0,70. [Danh mục artifact](labs/02/evidence/artifacts.json) lưu mã băm các gói nguồn để người có quyền đối chiếu.
+
 Mã hạ tầng lấy từ [bản nhóm đã tích hợp](https://github.com/duytran2525/nt548-8d-copilot/tree/13a867d628d692a778716adcf7db0bd21ace97d9/labs). Repo này tách đường dẫn checkout, quyền và nhãn runner. Các kết quả đính kèm thuộc những lần chạy gốc, chưa phải kết quả chạy lại trên repo mới.

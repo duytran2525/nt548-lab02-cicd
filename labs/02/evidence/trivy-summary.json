@@ -1,0 +1,21 @@
+{
+  "source": "https://github.com/duytran2525/nt548-8d-copilot/actions/runs/46592394999",
+  "filter": "vuln, CRITICAL, ignore-unfixed",
+  "images": {
+    "backend": {
+      "results": 2,
+      "listed_vulnerabilities": 0,
+      "end_of_support": false
+    },
+    "frontend": {
+      "results": 1,
+      "listed_vulnerabilities": 0,
+      "end_of_support": false
+    },
+    "model": {
+      "results": 2,
+      "listed_vulnerabilities": 0,
+      "end_of_support": false
+    }
+  }
+}

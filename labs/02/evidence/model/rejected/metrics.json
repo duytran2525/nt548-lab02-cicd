@@ -1,0 +1,18 @@
+{
+  "dataset_sha256": "f0703e7b6fff968a0c0ef8176e4b1c15ddefcd510271c30a4dc8fb0be7110f56",
+  "training_code_sha256": "0654bced941b42c505db86b55825ae4d43185a5219b4afa3cf5f1eb5ff5b5ad0",
+  "train_counts": {
+    "surface": 16,
+    "dimensional": 16,
+    "assembly": 16
+  },
+  "test_counts": {
+    "surface": 5,
+    "dimensional": 5,
+    "assembly": 5
+  },
+  "classifier": "DummyClassifier",
+  "f1_macro": 0.16666666666666666,
+  "threshold": 0.7,
+  "passed": false
+}
