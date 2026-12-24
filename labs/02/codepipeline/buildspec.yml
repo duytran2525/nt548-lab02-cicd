@@ -18,7 +18,22 @@ phases:
           --s3-bucket "$LAB_ARTIFACT_BUCKET" --s3-prefix nt548/nested --output-template-file build/packaged.yml
         python labs/02/codepipeline/taskcat-config.py build
         cd build
-        taskcat test run --minimal-output
+        # Taskcat's automatic cleanup enumerates every stack in the account.
+        # Use the configured stack only, and wait for removal before Deploy.
+        result=0
+        taskcat test run --no-delete --minimal-output || result=$?
+        stack_id=$(aws cloudformation describe-stacks --stack-name "$LAB_TASKCAT_STACK" \
+          --query 'Stacks[0].StackId' --output text)
+        case "$stack_id" in
+          arn:*:cloudformation:*:*:stack/"$LAB_TASKCAT_STACK"/*) ;;
+          *) echo 'Missing Taskcat stack' >&2; exit 1 ;;
+        esac
+        status=$(aws cloudformation describe-stacks --stack-name "$stack_id" \
+          --query 'Stacks[0].StackStatus' --output text)
+        aws cloudformation delete-stack --stack-name "$stack_id"
+        aws cloudformation wait stack-delete-complete --stack-name "$stack_id"
+        echo "PASS Taskcat cleanup"
+        test "$result" = 0 && test "$status" = CREATE_COMPLETE || exit 1
         echo "PASS Taskcat"
 artifacts:
   base-directory: build

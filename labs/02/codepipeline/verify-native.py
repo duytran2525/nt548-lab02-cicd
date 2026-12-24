@@ -30,14 +30,28 @@ def verify(aws, base, pipeline, execution, revision):
     require(sources == [("SourceOutput", revision)], "Unexpected source revision")
     rows = aws("codepipeline", "list-action-executions", "--pipeline-name", pipeline,
                "--filter", f"pipelineExecutionId={execution}")["actionExecutionDetails"]
-    require(len(rows) == 3 and {a["stageName"] for a in rows} == STAGES.keys(),
-            "Expected three actions without retries")
-    actions = {a["stageName"]: a for a in rows}
-    for stage, (name, provider) in STAGES.items():
-        a = actions[stage]
-        require(a["pipelineExecutionId"] == execution and a["status"] == "Succeeded"
-                and a["actionName"] == name and a["input"]["actionTypeId"]["provider"] == provider,
-                f"Wrong execution, provider or status in {stage}")
+    require(len(rows) in (3, 4) and {a["stageName"] for a in rows} == STAGES.keys(),
+            "Expected three stages and at most one Deploy retry")
+    actions = {a["stageName"]: a for a in rows if a["status"] == "Succeeded"}
+    failed = [a for a in rows if a["status"] != "Succeeded"]
+    require(actions.keys() == STAGES.keys() and len(failed) == len(rows) - 3,
+            "Expected one success per stage")
+    for a in rows:
+        name, provider = STAGES[a["stageName"]]
+        require(a["pipelineExecutionId"] == execution and a["actionName"] == name
+                and a["input"]["actionTypeId"]["provider"] == provider, "Wrong execution or provider")
+    output = actions["BuildAndTest"]["output"]["outputArtifacts"]
+    require(len(output) == 1 and output[0]["name"] == "BuildOutput"
+            and output[0]["s3location"]["bucket"] and output[0]["s3location"]["key"]
+            and actions["Deploy"]["input"]["inputArtifacts"] == output, "Wrong build artifact")
+    if failed:
+        prior = failed[0]
+        require(prior["stageName"] == "Deploy" and prior["status"] == "Failed"
+                and prior["input"]["configuration"] == actions["Deploy"]["input"]["configuration"]
+                and prior["input"]["inputArtifacts"] == output
+                and datetime.fromisoformat(prior["lastUpdateTime"].replace("Z", "+00:00")) <=
+                datetime.fromisoformat(actions["Deploy"]["startTime"].replace("Z", "+00:00")),
+                "Unverified Deploy retry")
     src = actions["Source"]["input"]["configuration"]
     require(src["RepositoryName"] == base + "-source" and src["BranchName"] == "nt548/8d-devops",
             "Unexpected repository or branch")
@@ -54,7 +68,7 @@ def verify(aws, base, pipeline, execution, revision):
     logs = build["logs"]
     events = aws("logs", "get-log-events", "--log-group-name", logs["groupName"],
                  "--log-stream-name", logs["streamName"], "--start-from-head")["events"]
-    checks = ["PASS cfn-lint", "PASS Taskcat"]
+    checks = ["PASS cfn-lint", "PASS Taskcat cleanup", "PASS Taskcat"]
     require([e["message"].strip() for e in events if e["message"].strip() in checks] == checks,
             "Missing or ambiguous CodeBuild test output")
     stacks = aws("cloudformation", "list-stacks")["StackSummaries"]
@@ -62,9 +76,15 @@ def verify(aws, base, pipeline, execution, revision):
     end = datetime.fromisoformat(actions["Deploy"]["startTime"].replace("Z", "+00:00"))
     tests = [s for s in stacks if s["StackName"] == base + "-pipe-test"
              and datetime.fromisoformat(s["CreationTime"].replace("Z", "+00:00")) >= start]
-    require(len(tests) == 1 and tests[0]["StackStatus"] == "DELETE_COMPLETE"
-            and datetime.fromisoformat(tests[0]["DeletionTime"].replace("Z", "+00:00")) <= end,
-            "Missing test stack or deletion started too late")
+    require(len(tests) == 1 and tests[0]["StackStatus"] == "DELETE_COMPLETE",
+            "Expected one deleted test stack")
+    # DeletionTime marks the request. Use the root event to prove completion.
+    stack_id = tests[0]["StackId"]
+    history = aws("cloudformation", "describe-stack-events", "--stack-name", stack_id)["StackEvents"]
+    deleted = [datetime.fromisoformat(e["Timestamp"].replace("Z", "+00:00")) for e in history
+               if e.get("PhysicalResourceId") == stack_id and e["ResourceStatus"] == "DELETE_COMPLETE"]
+    first = datetime.fromisoformat((failed or [actions["Deploy"]])[0]["startTime"].replace("Z", "+00:00"))
+    require(len(deleted) == 1 and start <= deleted[0] <= first <= end, "Test cleanup not confirmed before Deploy")
     root = aws("cloudformation", "describe-stacks", "--stack-name", base + "-app")["Stacks"][0]
     require(root["StackStatus"] == "CREATE_COMPLETE" and
             datetime.fromisoformat(root["CreationTime"].replace("Z", "+00:00")) >= end,
@@ -77,7 +97,9 @@ def verify(aws, base, pipeline, execution, revision):
     require(ready == ["Compute", "Network", "Security"], "Incomplete nested deployment")
     return {"sourceCommit": revision, "stages": {k: actions[k]["status"] for k in STAGES},
             "buildStarted": start.isoformat(), "checks": checks, "testStack": "DELETE_COMPLETE",
-            "deployStarted": end.isoformat(), "targetStack": "CREATE_COMPLETE", "nested": ready}
+            "testDeleted": deleted[0].isoformat(), "deployStarted": end.isoformat(),
+            "deployRetries": len(failed), "firstDeployStarted": first.isoformat(),
+            "targetStack": "CREATE_COMPLETE", "nested": ready}
 
 
 def main():
