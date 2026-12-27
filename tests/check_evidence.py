@@ -95,10 +95,20 @@ check(app["head_sha"] == "345d2cd8fbd83eb2c205e8ff9924413795591201" and len(app[
 check(load("sonar/project_status.json")["projectStatus"]["status"] == "OK", "SonarQube gate")
 measures = {m["metric"]: int(m["value"]) for m in load("sonar/component.json")["component"]["measures"]}
 check(measures == {"bugs": 13, "code_smells": 10, "vulnerabilities": 1, "ncloc": 17317}, "SonarQube measures")
-for name, status, smells in (("baseline-gate", "OK", "10"), ("violation-gate", "ERROR", "11")):
+# The three limits start-sonar.sh gives the nt548-baseline gate.
+BASELINE = {"bugs": "13", "vulnerabilities": "1", "code_smells": "10"}
+# The local violation test ran with three extra conditions for new code.
+EXTRA = {"violation-gate": {"new_coverage", "new_duplicated_lines_density", "new_violations"}}
+for name, status, smells, failing in (("baseline-gate", "OK", "10", set()),
+                                      ("violation-gate", "ERROR", "11", {"code_smells", "new_violations"})):
     gate = load(f"sonar/{name}.json")["projectStatus"]
-    counts = {c["metricKey"]: c["actualValue"] for c in gate["conditions"]}
-    check(gate["status"] == status and counts["code_smells"] == smells, f"SonarQube {name}")
+    conditions = {c["metricKey"]: c for c in gate["conditions"]}
+    check(set(conditions) == set(BASELINE) | EXTRA.get(name, set()), f"SonarQube {name} conditions")
+    for metric, limit in BASELINE.items():
+        c = conditions[metric]
+        check(c["comparator"] == "GT" and c["errorThreshold"] == limit, f"SonarQube {name} {metric} limit")
+    check({m for m, c in conditions.items() if c["status"] == "ERROR"} == failing, f"SonarQube {name} failing conditions")
+    check(gate["status"] == status and conditions["code_smells"]["actualValue"] == smells, f"SonarQube {name}")
 print("PASS 6 CI jobs and SonarQube snapshots.")
 
 summary = load("app-ci.json")
